@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IPO Intelligence · Listing-Price &amp; Allotment Dashboard (No GMP)</title>
+<meta name="description" content="Live Indian IPO listing-price prediction & SEBI allotment odds dashboard (Mainboard & SME, strictly no GMP). Updated weekdays at 2:30 PM & 3:30 PM IST." />
+<meta property="og:title" content="IPO Intelligence · Listing-Price & Allotment Dashboard (No GMP)" />
+<meta property="og:description" content="v4 Two-Stage Hurdle ML model trained on 721+ Indian IPOs (2025–2026) with live allotment odds & walk-forward backtest." />
+<style id="public-theme">
+  :root {
+    --background: #0b0f17;
+    --content: #111827;
+    --card: #151c2c;
+    --sidebar: #0e1420;
+    --border: #243044;
+    --card-border: #243044;
+    --foreground: #e6edf7;
+    --muted-foreground: #94a3b8;
+    --placeholder: #64748b;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --link: #60a5fa;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --chart-1: #3b82f6;
+    --chart-2: #22c55e;
+    --chart-3: #f59e0b;
+    --chart-4: #a855f7;
+    --chart-5: #06b6d4;
+  }
+  :root[data-theme="light"] {
+    --background: #f6f8fb;
+    --content: #eef2f7;
+    --card: #ffffff;
+    --sidebar: #f1f5f9;
+    --border: #dbe3ee;
+    --card-border: #dbe3ee;
+    --foreground: #0f172a;
+    --muted-foreground: #475569;
+    --placeholder: #94a3b8;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --link: #1d4ed8;
+    --success: #16a34a;
+    --warning: #d97706;
+    --error: #dc2626;
+    --chart-1: #2563eb;
+    --chart-2: #16a34a;
+    --chart-3: #d97706;
+    --chart-4: #7c3aed;
+    --chart-5: #0891b2;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+  }
+  #themeToggleBtn {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 40;
+    padding: 8px 12px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--card);
+    color: var(--foreground);
+    border: 1px solid var(--border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+  }
+</style>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html { scroll-behavior: smooth; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .glass-bar {
+    background: color-mix(in srgb, var(--background) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .card-surface {
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+  .card-hover:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+    transform: translateY(-1px);
+  }
+  .tab-seg {
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+  .tab-seg.active {
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .pill-btn {
+    transition: all 140ms ease;
+  }
+  .pill-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+  .sig-apply {
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  }
+  .sig-selective {
+    background: color-mix(in srgb, var(--warning) 16%, transparent);
+    color: var(--warning);
+    border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  }
+  .sig-avoid {
+    background: color-mix(in srgb, var(--error) 13%, transparent);
+    color: var(--error);
+    border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+  }
+  .pulse-dot {
+    animation: pulseRing 2.2s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.92); }
+  }
+  .fade-in {
+    animation: fadeIn 180ms ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .drawer-backdrop {
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .row-clickable { cursor: pointer; }
+  .row-clickable:hover { background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+  .scatter-tip {
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full">
+
+<!-- Sticky Glass Header -->
+<header class="sticky top-0 z-30 glass-bar border-b border-[var(--border)]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, var(--primary), var(--link)); color: var(--primary-foreground);">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">IPO Intelligence</h1>
+            <span id="hdrVersion" class="px-2 py-0.5 rounded-md text-xs font-mono bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">v4</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold sig-apply inline-flex items-center gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              NO GMP
+            </span>
+          </div>
+          <p id="subtitle" class="text-xs text-[var(--muted-foreground)] truncate mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Live Macro Chips -->
+      <div id="headerStats" class="flex flex-wrap items-center gap-2 text-xs"></div>
+    </div>
+
+    <!-- Segmented Navigation Bar -->
+    <div class="flex items-center justify-between gap-3">
+      <nav class="flex items-center gap-1 p-1 rounded-xl bg-[var(--content)] border border-[var(--border)] overflow-x-auto no-scrollbar whitespace-nowrap text-xs sm:text-sm" role="tablist">
+        <button data-tab="live" class="tab-seg active px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1.5" role="tab">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Live IPOs <span id="badgeLive" class="px-1.5 py-0.2 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] tabular">0</span>
+        </button>
+        <button data-tab="allotment" class="tab-seg px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1.5" role="tab">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+          Allotment Odds
+        </button>
+        <button data-tab="last15" class="tab-seg px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1.5" role="tab">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Last 15 Check
+        </button>
+        <button data-tab="history" class="tab-seg px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1.5" role="tab">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          2:30 / 3:30 Log <span id="badgeHist" class="px-1.5 py-0.2 rounded-full text-xs bg-[var(--background)] border border-[var(--border)] tabular">0</span>
+        </button>
+        <button data-tab="research" class="tab-seg px-3.5 py-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1.5" role="tab">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Research &amp; Backtest
+        </button>
+      </nav>
+      <div class="hidden md:flex items-center gap-2 text-xs text-[var(--muted-foreground)] shrink-0">
+        <span class="w-2 h-2 rounded-full pulse-dot" style="background:var(--success)"></span>
+        <span>Runs Mon–Fri · 2:30 &amp; 3:30 PM IST</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+  <!-- Drift Monitor Strip -->
+  <div id="driftBanner" class="hidden rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border"></div>
+
+  <!-- Filter & KPI Bar (Shared across Live, Allotment & Last 15) -->
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div id="liveFilters" class="flex flex-wrap items-center gap-1.5 text-xs">
+      <button data-filter="all" class="pill-btn active px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]">All Open</button>
+      <button data-filter="today" class="pill-btn px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]">Closing Today</button>
+      <button data-filter="Mainboard" class="pill-btn px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]">Mainboard</button>
+      <button data-filter="SME" class="pill-btn px-3.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]">SME</button>
+    </div>
+    <div id="kpiDistBar" class="hidden sm:flex items-center gap-2 text-xs text-[var(--muted-foreground)]"></div>
+  </div>
+
+  <!-- KPI Cards Grid -->
+  <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+  <!-- ==================== TAB: LIVE IPO PREDICTIONS ==================== -->
+  <section id="tab-live" class="tab-panel fade-in space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="text-xs text-[var(--muted-foreground)]">Click any IPO for full subscription, allotment odds, macro &amp; fundamental breakdown.</div>
+      <div class="flex items-center gap-2 text-xs">
+        <div class="inline-flex p-0.5 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <button id="viewTableBtn" class="tab-seg active px-2.5 py-1 rounded-md text-[var(--muted-foreground)]">Table</button>
+          <button id="viewCardsBtn" class="tab-seg px-2.5 py-1 rounded-md text-[var(--muted-foreground)]">Cards</button>
+        </div>
+        <select id="sortLive" class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-[var(--foreground)] focus:outline-none">
+          <option value="signal">Sort: Signal &amp; Gain</option>
+          <option value="gain_desc">Sort: Highest Gain</option>
+          <option value="prob_desc">Sort: Highest P(&gt;0%)</option>
+          <option value="ev_desc">Sort: Best EV / Lot</option>
+          <option value="sub_desc">Sort: Highest Sub</option>
+          <option value="close_asc">Sort: Soonest Close</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Table View -->
+    <div id="liveTableWrap" class="card-surface rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--content)]">
+            <tr>
+              <th class="py-3 px-3.5 font-semibold">Signal</th>
+              <th class="py-3 px-3.5 font-semibold">IPO</th>
+              <th class="py-3 px-3 font-semibold text-right">Issue / Size</th>
+              <th class="py-3 px-3 font-semibold text-right">Live Sub</th>
+              <th class="py-3 px-3 font-semibold text-right">Pred. Listing</th>
+              <th class="py-3 px-3 font-semibold">±5% Band &amp; Prob.</th>
+              <th class="py-3 px-3 font-semibold text-right">EV / Lot</th>
+              <th class="py-3 px-3 font-semibold">Best Category</th>
+              <th class="py-3 px-3.5 font-semibold">P(&gt;0%)</th>
+            </tr>
+          </thead>
+          <tbody id="liveTableBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+      <div id="liveEmpty" class="hidden py-12 text-center text-sm text-[var(--muted-foreground)]">No IPOs match this filter right now.</div>
+    </div>
+
+    <!-- Cards View -->
+    <div id="liveCardsWrap" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+    <!-- Compact Last 15 Reality Check Preview -->
+    <div class="card-surface rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+        <div>
+          <h2 class="text-sm font-bold">Recent Reality Check · Last 15 Listed IPOs</h2>
+          <p id="last15PreviewStats" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <button data-jump="last15" class="jump-btn text-xs font-medium text-[var(--link)] hover:underline">Open full view →</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="py-2.5 px-3.5 font-semibold">Listed</th>
+              <th class="py-2.5 px-3 font-semibold">IPO</th>
+              <th class="py-2.5 px-3 font-semibold">Signal</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Issue ₹</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Pred ₹</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Actual ₹</th>
+              <th class="py-2.5 px-3 font-semibold">Error (−20% ← 0 → +20%)</th>
+              <th class="py-2.5 px-3.5 font-semibold text-center">Check</th>
+            </tr>
+          </thead>
+          <tbody id="last15PreviewBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-surface rounded-xl px-4 py-3 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-2">
+      <svg class="w-4 h-4 shrink-0 text-[var(--link)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>Indian IPOs close at <strong>5:00 PM IST</strong>. Re-check after the <strong>3:30 PM IST</strong> update before applying — late QIB/NII bids often surge in the final 90 minutes. Statistical estimate only; excludes GMP and is not financial advice.</span>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: ALLOTMENT ODDS GUIDE ==================== -->
+  <section id="tab-allotment" class="tab-panel hidden fade-in space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="text-base font-bold">Category-Wise Allotment Odds</h2>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Comparing Retail, sHNI, bHNI (SEBI <strong>4.87× Mainboard</strong> / <strong>~2.7–3.3× SME</strong> lottery rule), Employee &amp; Shareholder quotas basis live subscription.</p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <span class="px-2.5 py-0.5 rounded-full sig-apply font-semibold">SURE-SHOT ≤1×</span>
+        <span class="px-2.5 py-0.5 rounded-full sig-selective font-semibold">HIGH / MOD</span>
+        <span class="px-2.5 py-0.5 rounded-full sig-avoid font-semibold">LOTTERY / RARE</span>
+      </div>
+    </div>
+
+    <div id="allotmentCards" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+    <div class="card-surface rounded-xl p-4 text-xs text-[var(--muted-foreground)] grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="flex gap-2.5">
+        <span class="px-2 py-0.5 h-fit rounded-md font-bold sig-apply shrink-0">4.87×</span>
+        <span><strong>SEBI bHNI Rule (Mainboard &amp; SME):</strong> Oversubscribed bHNI (&gt;₹10L) winners receive only <strong>1 sHNI-size minimum lot</strong> (not ₹10L worth), so lottery odds are better by <code>min_bHNI ÷ min_sHNI</code> — <strong>~4.87× on Mainboard</strong> (up to ~4.87× share sub is sure-shot) and typically <strong>2.5–3.5× on Book-Built SMEs</strong> (e.g., 3.00× Neptune, 2.67× Ecofuel).</span>
+      </div>
+      <div class="flex gap-2.5">
+        <span class="px-2 py-0.5 h-fit rounded-md font-bold sig-selective shrink-0">LIVE</span>
+        <span><strong>Timing &amp; Basis:</strong> Probabilities use current intraday subscription and update at <strong>2:30 &amp; 3:30 PM IST</strong>. Real application-wise Retail/bHNI odds are typically slightly better than share-basis figures (verified median empirical bHNI ratio: <strong>5.02×</strong> across 209 Mainboard IPOs).</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: LAST 15 LISTED ==================== -->
+  <section id="tab-last15" class="tab-panel hidden fade-in space-y-4">
+    <div id="last15Summary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    <div class="card-surface rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+        <div>
+          <h2 class="text-sm font-bold">Last 15 Listed IPOs · Out-of-Sample Human Check</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Predicted listing price generated strictly before listing date (zero GMP, zero data leakage).</p>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)]">Hover or scan error bar</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="py-3 px-3.5 font-semibold">Listed</th>
+              <th class="py-3 px-3 font-semibold">IPO</th>
+              <th class="py-3 px-3 font-semibold">Signal</th>
+              <th class="py-3 px-3 font-semibold text-right">Sub</th>
+              <th class="py-3 px-3 font-semibold text-right">Issue ₹</th>
+              <th class="py-3 px-3 font-semibold text-right">Pred ₹</th>
+              <th class="py-3 px-3 font-semibold text-right">Actual ₹</th>
+              <th class="py-3 px-3 font-semibold text-right">Pred / Act %</th>
+              <th class="py-3 px-3 font-semibold">Error Bar</th>
+              <th class="py-3 px-3.5 font-semibold text-center">Check</th>
+            </tr>
+          </thead>
+          <tbody id="last15FullBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: 2:30 / 3:30 LOG ==================== -->
+  <section id="tab-history" class="tab-panel hidden fade-in space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold">Intraday Snapshot Ledger</h2>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Every 2:30 PM and 3:30 PM IST run is logged here to track late-day subscription surges and signal flips.</p>
+      </div>
+      <input id="histSearch" type="search" placeholder="Filter by IPO name..." class="text-xs bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--foreground)] placeholder-[var(--placeholder)]" />
+    </div>
+    <div class="card-surface rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--content)] sticky top-0 z-10">
+            <tr>
+              <th class="py-3 px-3.5 font-semibold">Timestamp (IST)</th>
+              <th class="py-3 px-3 font-semibold">IPO</th>
+              <th class="py-3 px-3 font-semibold">Closes</th>
+              <th class="py-3 px-3 font-semibold text-right">Sub</th>
+              <th class="py-3 px-3 font-semibold">Signal</th>
+              <th class="py-3 px-3 font-semibold text-right">Pred Gain</th>
+              <th class="py-3 px-3 font-semibold text-right">Pred ₹</th>
+              <th class="py-3 px-3 font-semibold text-right">P(&gt;0%)</th>
+              <th class="py-3 px-3.5 font-semibold">Model</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB: MODEL RESEARCH & BACKTEST ==================== -->
+  <section id="tab-research" class="tab-panel hidden fade-in space-y-5">
+
+    <!-- Paper Hero + Jump TOC -->
+    <article class="card-surface rounded-2xl p-5 sm:p-7 space-y-4">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 py-0.5 rounded-md font-semibold bg-[var(--content)] border border-[var(--border)] text-[var(--link)]">TECHNICAL REPORT</span>
+        <span id="paperVersionBadge" class="px-2.5 py-0.5 rounded-md font-mono bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]"></span>
+        <span class="px-2.5 py-0.5 rounded-full font-semibold sig-apply">STRICTLY NO GMP</span>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight leading-snug">Predicting Indian IPO Listing Prices Using Demand, Anchor Quality, Fundamentals &amp; Macro Context</h2>
+        <p id="paperMetaLine" class="text-xs text-[var(--muted-foreground)]"></p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 pt-1 text-xs">
+        <a href="#sec-1" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§1 Target</a>
+        <a href="#sec-2" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§2 Data</a>
+        <a href="#sec-3" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§3 Architecture</a>
+        <a href="#sec-4" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§4 Variables</a>
+        <a href="#sec-5" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§5 Backtest</a>
+        <a href="#sec-6" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§6 Math &amp; SEBI</a>
+        <a href="#sec-7" class="px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">§7 Limits &amp; Versions</a>
+      </div>
+      <div class="border-t border-[var(--border)] pt-4 space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Abstract</div>
+        <p id="paperAbstract" class="text-sm leading-relaxed max-w-4xl text-[var(--foreground)]"></p>
+      </div>
+      <div id="paperKpis" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1"></div>
+    </article>
+
+    <!-- §1 & §2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <article id="sec-1" class="card-surface rounded-2xl p-5 space-y-2.5 text-xs leading-relaxed">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§1</span> Target Variable &amp; Why Gain %</h3>
+        <p class="text-[var(--muted-foreground)]">Indian IPO issue prices range from ₹10 to ₹2,500+. Predicting raw rupees would overweight expensive stocks and mis-score ₹50 SMEs. Instead, the model predicts <strong>Listing Gain %</strong> and converts back to rupees:</p>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 font-mono text-xs text-[var(--foreground)]">
+          Predicted Listing Price (₹) = Issue Price × (1 + Predicted Gain % ÷ 100)
+        </div>
+        <p class="text-[var(--muted-foreground)]">Companion classifiers separately estimate <strong>P(Gain &gt; 0%)</strong>, <strong>P(Gain ≥ 10%)</strong>, and a calibrated <strong>P(within ±5%)</strong> probability so every forecast comes with honest uncertainty.</p>
+      </article>
+
+      <article id="sec-2" class="card-surface rounded-2xl p-5 space-y-2.5 text-xs leading-relaxed">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§2</span> Data Sources &amp; Leakage Guardrails</h3>
+        <ul class="space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+          <li><strong><code>investorgain.com</code>:</strong> Listings tracker, issue price/size, fresh vs. OFS, anchor shares, P/E, P/B, ROE, ROCE, Debt/Equity, PAT margin, lot sizes &amp; live intraday subscription.</li>
+          <li><strong><code>ipoji.com</code>:</strong> Historical Day 1 / Day 2 / Day 3 QIB, NII, bHNI, sHNI &amp; Retail subscription curves.</li>
+          <li><strong>Yahoo Finance:</strong> Daily closes for Nifty 50, Midcap 50, Smallcap 250, Sensex &amp; India VIX.</li>
+          <li><strong>Strict rules:</strong> Code assertion blocks any <code>gmp</code>/<code>kostak</code>/post-listing field; every macro &amp; regime lookback uses trading days strictly <code>&lt; close_date</code>.</li>
+        </ul>
+      </article>
+    </div>
+
+    <!-- §3 Architecture SVG -->
+    <article id="sec-3" class="card-surface rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§3</span> Pipeline Architecture (Two-Stage Hurdle)</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">3-seed GBR / ExtraTrees / RandomForest upside &amp; downside heads</span>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <svg viewBox="0 0 860 160" class="w-full min-w-[660px] h-auto" role="img" aria-label="v4 Two-Stage Hurdle Architecture">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L10,5 L0,9 z" fill="var(--muted-foreground)"/>
+            </marker>
+          </defs>
+          <rect x="8" y="16" width="166" height="126" rx="12" fill="var(--content)" stroke="var(--border)"/>
+          <rect x="8" y="16" width="166" height="28" rx="12" fill="var(--primary)" opacity="0.14"/>
+          <text x="91" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">1. Feature Matrix</text>
+          <text x="91" y="61" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" id="svgFeatCount">79 Causal Inputs</text>
+          <text x="91" y="80" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Sub · Anchor · P/E</text>
+          <text x="91" y="99" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">ROE/ROCE/D:E/PAT</text>
+          <text x="91" y="118" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="600">Nifty/VIX · NO GMP</text>
+          <line x1="174" y1="79" x2="202" y2="79" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="206" y="10" width="218" height="138" rx="12" fill="var(--content)" stroke="var(--border)"/>
+          <rect x="206" y="10" width="218" height="28" rx="12" fill="var(--link)" opacity="0.16"/>
+          <text x="315" y="28" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">2. Two-Stage Hurdle (v4)</text>
+          <text x="315" y="55" text-anchor="middle" fill="var(--chart-1)" font-size="12">Stage A: P(Gain &gt; 0%) Clf</text>
+          <text x="315" y="74" text-anchor="middle" fill="var(--chart-2)" font-size="12">Stage B+: E[Gain | Gain &gt; 0]</text>
+          <text x="315" y="93" text-anchor="middle" fill="var(--chart-3)" font-size="12">Stage B−: E[Gain | Gain ≤ 0]</text>
+          <text x="315" y="112" text-anchor="middle" fill="var(--chart-4)" font-size="12">P·E+ + (1−P)·E− (3 seeds)</text>
+          <text x="315" y="131" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">SEBI Clip: SME [−20%, +90%]</text>
+          <line x1="424" y1="79" x2="452" y2="79" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="456" y="16" width="184" height="126" rx="12" fill="var(--content)" stroke="var(--border)"/>
+          <rect x="456" y="16" width="184" height="28" rx="12" fill="var(--warning)" opacity="0.16"/>
+          <text x="548" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">3. Uncertainty Layer</text>
+          <text x="548" y="61" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Quantiles q10/q25/q75/q90</text>
+          <text x="548" y="80" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">P(Gain &gt; 0%) Classifier</text>
+          <text x="548" y="99" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">P(Gain ≥ 10%) Classifier</text>
+          <text x="548" y="118" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Calibrated P(within ±5%)</text>
+          <line x1="640" y1="79" x2="668" y2="79" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arr)"/>
+
+          <rect x="672" y="16" width="180" height="126" rx="12" fill="var(--content)" stroke="var(--border)"/>
+          <rect x="672" y="16" width="180" height="28" rx="12" fill="var(--success)" opacity="0.16"/>
+          <text x="762" y="34" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">4. Live Decision</text>
+          <text x="762" y="61" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">APPLY · ≥+10% &amp; P&gt;60%</text>
+          <text x="762" y="80" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">SELECTIVE · ≥+3% &amp; P&gt;50%</text>
+          <text x="762" y="99" text-anchor="middle" fill="var(--error)" font-size="12" font-weight="700">AVOID · Below Cutoff</text>
+          <text x="762" y="118" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">+ bHNI 4.87× &amp; EV/Lot</text>
+        </svg>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] max-w-4xl"><strong>Why Hurdle beats a single regressor:</strong> Listing gains spike sharply at <code>0%</code>, floor at <code>−20%</code> on SMEs, and skew up to <code>+90%</code>. Separating <em>whether</em> an IPO pops from <em>how much</em> it gains or drops broke <strong>R² &gt; +0.50</strong> out-of-sample while improving Spearman, MAE, MAPE, and directional accuracy together.</p>
+    </article>
+
+    <!-- §4 Variables & Permutation Importance -->
+    <article id="sec-4" class="card-surface rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§4</span> Independent Variables &amp; Feature Importance</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">Top 15 permutation drivers on holdout R²</span>
+      </div>
+      <div id="featBars" class="space-y-2"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t border-[var(--border)] text-xs">
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">A. Subscription &amp; Velocity (29)</div>
+          <p class="text-[var(--muted-foreground)]">Log-scaled Day 1/2/final QIB, NII, bNII, sNII, Retail &amp; Total; momentum ratios; QIB/Retail &amp; bNII/sNII mix; rupee demand (<code>size × sub</code>); threshold flags.</p>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">B. Structure &amp; Pricing (16)</div>
+          <p class="text-[var(--muted-foreground)]">Mainboard vs. SME, BB vs. FP, REIT/InvIT, exchange, issue days, log size ₹ Cr, Fresh/OFS %, price, lot size, min ticket ₹, band width %.</p>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">C. Anchor Book (3 + Live Quality)</div>
+          <p class="text-[var(--muted-foreground)]">Anchor flag, % of issue, log ₹ Cr. Live open IPOs also display <strong>Tier-1 institutional share</strong> (global sovereign/MF + top Indian MFs).</p>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">D. Valuation &amp; Fundamentals (14)</div>
+          <p class="text-[var(--muted-foreground)]">Pre/post P/E (log positive + loss/missing flags), market cap, float %, RoNW, P/B, EPS&gt;0, plus RHP <strong>ROE, ROCE, Debt/Equity &amp; PAT Margin %</strong>.</p>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">E. Macro Market Context (10)</div>
+          <p class="text-[var(--muted-foreground)]">Causal closes (<code>&lt; close_date</code>): Nifty 5d/20d/60d returns, 20d vol, dist from 60d high, Midcap 50 20d, Smallcap 250 20d, India VIX level/Δ/relative.</p>
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+          <div class="font-semibold">F. Causal IPO Regime &amp; Season (7)</div>
+          <p class="text-[var(--muted-foreground)]">Trailing 30d median gain &amp; % positive (overall &amp; category), trailing 60d IPO count, cyclical month (<code>sin/cos</code>) from strictly prior listings.</p>
+        </div>
+      </div>
+    </article>
+
+    <!-- §5 Backtest Scatter + Decision Bars -->
+    <div id="sec-5" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <article class="card-surface rounded-2xl p-5 space-y-2.5 relative">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§5</span> Predicted vs. Actual Gain %</h3>
+          <span class="text-xs text-[var(--muted-foreground)]" id="holdoutCaption"></span>
+        </div>
+        <div id="scatterWrap" class="w-full overflow-x-auto relative"></div>
+        <div id="scatterTip" class="scatter-tip hidden fixed z-50 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs"></div>
+        <div class="flex flex-wrap gap-4 text-xs text-[var(--muted-foreground)] pt-1">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--success)"></span>APPLY</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--warning)"></span>SELECTIVE</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--error)"></span>AVOID</span>
+          <span class="ml-auto">Dashed = y = x</span>
+        </div>
+      </article>
+
+      <article class="card-surface rounded-2xl p-5 space-y-3">
+        <h3 class="text-sm font-bold">Decision Rule Performance (Unseen Data)</h3>
+        <div id="btBars" class="space-y-3"></div>
+        <div id="catMetrics" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[var(--border)] text-xs"></div>
+      </article>
+    </div>
+
+    <!-- Monthly Table -->
+    <article class="card-surface rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+        <h3 class="text-sm font-bold">Monthly Walk-Forward Accuracy</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">Expanding window · strictly earlier listings per month</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="py-2.5 px-3.5 font-semibold">Month</th>
+              <th class="py-2.5 px-3 font-semibold text-right">IPOs</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Avg Pred</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Avg Actual</th>
+              <th class="py-2.5 px-3 font-semibold text-right">LP MAPE</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Within ±10%</th>
+              <th class="py-2.5 px-3.5 font-semibold">Dir. Accuracy</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyBtBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- Full Backtest Ledger -->
+    <article class="card-surface rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+        <h3 id="hoTableTitle" class="text-sm font-bold">Full Walk-Forward Ledger</h3>
+        <input id="hoSearch" type="search" placeholder="Search IPO..." class="text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-[var(--foreground)] placeholder-[var(--placeholder)]" />
+      </div>
+      <div class="overflow-x-auto max-h-96 overflow-y-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)] bg-[var(--content)] sticky top-0">
+            <tr>
+              <th class="py-2.5 px-3.5 font-semibold">Listing Dt</th>
+              <th class="py-2.5 px-3 font-semibold">IPO</th>
+              <th class="py-2.5 px-3 font-semibold">Cat</th>
+              <th class="py-2.5 px-3 font-semibold">Signal</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Pred Gain</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Actual Gain</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Error</th>
+            </tr>
+          </thead>
+          <tbody id="hoTableBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- §6 & §7 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <article id="sec-6" class="card-surface rounded-2xl p-5 space-y-2.5 text-xs leading-relaxed">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§6</span> Signal Cutoffs &amp; SEBI Allotment Math</h3>
+        <p class="text-[var(--muted-foreground)]"><strong>Signals:</strong> <code>APPLY</code> = Pred ≥ +10% &amp; P(&gt;0%) ≥ 60% · <code>SELECTIVE</code> = Pred ≥ +3% &amp; P(&gt;0%) ≥ 50% · <code>AVOID</code> = otherwise.</p>
+        <p class="text-[var(--muted-foreground)]"><strong>Conditional Uncertainty:</strong> Shows the <code>±5%</code> target band paired with a calibrated <strong>per-IPO <code>P(±5%)</code></strong> probability and conditional quantile IQR (<code>q25–q75</code>).</p>
+        <p class="text-[var(--muted-foreground)]"><strong>SEBI bHNI Rule (Mainboard):</strong> Oversubscribed bHNI (&gt;₹10L) winners receive 1 ~₹2L (sHNI-size) lot, so effective lottery competition ≈ <code>bNII share sub ÷ (min_bHNI ÷ min_sHNI)</code> (default <strong>4.87×</strong> better odds; empirical median across 209 IPOs is 5.02×).</p>
+      </article>
+
+      <article id="sec-7" class="card-surface rounded-2xl p-5 space-y-2.5 text-xs leading-relaxed">
+        <h3 class="text-sm font-bold flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] font-mono text-[var(--link)]">§7</span> Limitations &amp; Continuous Learning</h3>
+        <ul class="space-y-1.5 text-[var(--muted-foreground)] list-disc pl-4">
+          <li><strong>Intraday cutoff gap:</strong> 2:30 &amp; 3:30 PM runs precede the 5:00 PM IST closing bell.</li>
+          <li><strong>Low-sub SME outliers:</strong> Thin-float SMEs can still hit +90% upper circuits unpredictably.</li>
+          <li><strong>Cool/flat markets:</strong> When gains cluster near 0%, R² dips even as price error stays tight.</li>
+          <li><strong>Weekly gate:</strong> <code>auto_retrain.py</code> appends new listings, refreshes macro closes, runs 6m walk-forward validation, and promotes only if composite score (<code>0.40·R² + 0.40·Spearman − 0.02·MAPE</code>) holds or improves.</li>
+        </ul>
+      </article>
+    </div>
+
+    <!-- Model Version History -->
+    <article class="card-surface rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+        <h3 class="text-sm font-bold">Model Version History</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">Auto-logged on every retraining promotion</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+            <tr>
+              <th class="py-2.5 px-3.5 font-semibold">Timestamp (IST)</th>
+              <th class="py-2.5 px-3 font-semibold">Rows</th>
+              <th class="py-2.5 px-3 font-semibold">Config</th>
+              <th class="py-2.5 px-3 font-semibold text-right">R²</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Spearman</th>
+              <th class="py-2.5 px-3 font-semibold text-right">LP MAPE</th>
+              <th class="py-2.5 px-3 font-semibold text-right">Within ±10%</th>
+              <th class="py-2.5 px-3.5 font-semibold text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="versionsBody" class="divide-y divide-[var(--border)]"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+  <footer class="mt-6 pt-4 border-t border-[var(--border)] text-center text-xs text-[var(--muted-foreground)] space-y-1 pb-4">
+    <p class="font-semibold text-[var(--foreground)]">Bolia AI ventures</p>
+    <p>Research &amp; analytical tool strictly excluding GMP — not financial or investment advice.</p>
+  </footer>
+</main>
+
+<!-- Slide-Over Detail Drawer -->
+<div id="detailDrawer" class="hidden fixed inset-0 z-50 flex justify-end">
+  <div id="drawerBackdrop" class="drawer-backdrop absolute inset-0"></div>
+  <aside class="relative z-10 w-full max-w-lg bg-[var(--card)] border-l border-[var(--border)] h-full overflow-y-auto p-5 sm:p-6 space-y-5 shadow-2xl fade-in">
+    <div id="drawerContent"></div>
+  </aside>
+</div>
+
+<script>
+const DATA = {"target_date": "2026-12-23", "run_timestamp_ist": "2026-12-23 14:45 IST", "live": [{"company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "issue_size_cr": 400.0, "issue_price": 142.0, "has_anchor": "Yes", "anchor_pct": 30.0, "anchor_tier1_pct": 12.5, "anchor_tier1_count": 1, "anchor_total_count": 13, "pe_ratio": 17.19, "lot_size": 105, "min_ticket_inr": 14910.0, "est_allotment_pct": 69.9, "profit_per_lot_inr": 413.0, "ev_per_lot_inr": 289.0, "allotment_odds": [{"category": "Retail (RII)", "quota": "1 min lot", "share_sub_x": 1.43, "eff_app_sub_x": 1.43, "prob_pct": 69.9, "status": "HIGH", "min_capital_inr": 14910.0, "allotted_value_inr": 14910.0, "profit_if_allotted_inr": 413.0, "ev_inr": 289.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "sHNI (₹2–10L)", "quota": "Min sHNI lot", "share_sub_x": 1.68, "eff_app_sub_x": 1.68, "prob_pct": 59.5, "status": "MODERATE", "min_capital_inr": 208740.0, "allotted_value_inr": 208740.0, "profit_if_allotted_inr": 5784.0, "ev_inr": 3443.0, "rule_note": "SEBI draw of lots: max 1 sHNI-size minimum lot per winner"}, {"category": "bHNI (>₹10L)", "quota": "Bid ~₹10L+ (gets ~₹2L lot)", "share_sub_x": 3.17, "eff_app_sub_x": 0.65, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 1013880.0, "allotted_value_inr": 208740.0, "profit_if_allotted_inr": 5784.0, "ev_inr": 5784.0, "rule_note": "Mainboard rule: each winner gets 1 ~₹2L (sHNI-size) lot → 4.86× better odds (est. app-wise ≈ 3.17 ÷ 4.86 = 0.65×; default 4.87×)"}], "best_allot_cat": "bHNI (>₹10L) (100%)", "best_allot_pct": 100.0, "sub_delta_x": 0.11, "signal_flip": "", "nifty_20d_ret": 0.48, "vix_level": 13.11, "live_sub_total_x": 1.8, "live_qib_x": 1.79, "live_nii_x": 2.68, "live_retail_x": 1.43, "latest_bid_time": "23rd Dec 2026 14:11", "pred_listing_gain_pct": 2.77, "pred_listing_price": 145.93, "range_pm5_price": "₹138.6 – ₹153.2", "range_pm5_gain": "-2.2% to +7.8%", "emp_within_5pct": 57, "range_80_gain_pct": "+0.4% to +9.5%", "range_80_price": "₹142.5 – ₹155.4", "prob_positive_pct": 60.0, "prob_ge_10_pct": null, "signal": "AVOID", "model_used": "day2_fallback", "drivers": "Anchor 30% (Tier-1: 12%, 1/13); Nifty 20d +0.5%; VIX 13.1; PAT 14.0%; Intraday Δ +0.11x; Reasonable P/E (17.2); 30d Mainboard regime +1.8%", "investorgain_url": "https://www.investorgain.com/subscription/supreet-chemicals-ipo/1882/", "closing_today": "No (closes 2026-12-24)"}, {"company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "issue_size_cr": 33.18, "issue_price": 72.0, "has_anchor": "No", "anchor_pct": 0.0, "anchor_tier1_pct": null, "anchor_tier1_count": null, "anchor_total_count": null, "pe_ratio": 93.51, "lot_size": 1600, "min_ticket_inr": 115200.0, "est_allotment_pct": 100.0, "profit_per_lot_inr": 505.0, "ev_per_lot_inr": 505.0, "allotment_odds": [{"category": "Individual (SME)", "quota": "Min SME app", "share_sub_x": 0.1, "eff_app_sub_x": 0.1, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 230400.0, "allotted_value_inr": 230400.0, "profit_if_allotted_inr": 1009.0, "ev_inr": 1009.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "sHNI (SME <₹10L)", "quota": "Min sHNI lot", "share_sub_x": 0.09, "eff_app_sub_x": 0.09, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 345600.0, "allotted_value_inr": 345600.0, "profit_if_allotted_inr": 1514.0, "ev_inr": 1514.0, "rule_note": "SEBI draw of lots: max 1 sHNI-size minimum lot per winner"}, {"category": "bHNI (>₹10L)", "quota": "SME bHNI (>₹10L)", "share_sub_x": 3.41, "eff_app_sub_x": 1.14, "prob_pct": 88.0, "status": "HIGH", "min_capital_inr": 1036800.0, "allotted_value_inr": 345600.0, "profit_if_allotted_inr": 1514.0, "ev_inr": 1332.0, "rule_note": "SME rule: min bHNI >₹10L (9 lots) but winners get 1 sHNI-size lot (3 lots) → 3.00× better odds (3.41 ÷ 3.00 = 1.14×)"}], "best_allot_cat": "Individual (SME) (100%)", "best_allot_pct": 100.0, "sub_delta_x": 0.15, "signal_flip": "", "nifty_20d_ret": -0.92, "vix_level": 13.62, "live_sub_total_x": 0.68, "live_qib_x": 2.46, "live_nii_x": 2.3, "live_retail_x": 0.1, "latest_bid_time": "23rd Dec 2026 14:12", "pred_listing_gain_pct": 0.44, "pred_listing_price": 72.32, "range_pm5_price": "₹68.7 – ₹75.9", "range_pm5_gain": "-4.6% to +5.4%", "emp_within_5pct": 50, "range_80_gain_pct": "-15.1% to +1.0%", "range_80_price": "₹61.2 – ₹72.8", "prob_positive_pct": 61.4, "prob_ge_10_pct": 8.2, "signal": "AVOID", "model_used": "closing_day_full", "drivers": "Weak sub (0.68x); No anchor; Nifty 20d -0.9%; VIX 13.6; PAT 8.8%; Intraday Δ +0.15x; Rich P/E (93.5); 30d SME regime +0.0%", "investorgain_url": "https://www.investorgain.com/subscription/neptune-holidays-ipo/1629/", "closing_today": "Yes"}, {"company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "issue_size_cr": 3409.29, "issue_price": 98.0, "has_anchor": "Yes", "anchor_pct": 44.24, "anchor_tier1_pct": 63.4, "anchor_tier1_count": 24, "anchor_total_count": 70, "pe_ratio": 233.33, "lot_size": 153, "min_ticket_inr": 14994.0, "est_allotment_pct": 100.0, "profit_per_lot_inr": 46.0, "ev_per_lot_inr": 46.0, "allotment_odds": [{"category": "Retail (RII)", "quota": "1 min lot", "share_sub_x": 0.85, "eff_app_sub_x": 0.85, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 14994.0, "allotted_value_inr": 14994.0, "profit_if_allotted_inr": 46.0, "ev_inr": 46.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "sHNI (₹2–10L)", "quota": "Min sHNI lot", "share_sub_x": 0.34, "eff_app_sub_x": 0.34, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 209916.0, "allotted_value_inr": 209916.0, "profit_if_allotted_inr": 639.0, "ev_inr": 639.0, "rule_note": "SEBI draw of lots: max 1 sHNI-size minimum lot per winner"}, {"category": "bHNI (>₹10L)", "quota": "Bid ~₹10L+ (gets ~₹2L lot)", "share_sub_x": 0.18, "eff_app_sub_x": 0.04, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 1004598.0, "allotted_value_inr": 209916.0, "profit_if_allotted_inr": 639.0, "ev_inr": 639.0, "rule_note": "Mainboard rule: each winner gets 1 ~₹2L (sHNI-size) lot → 4.79× better odds (est. app-wise ≈ 0.18 ÷ 4.79 = 0.04×; default 4.87×)"}, {"category": "Employee", "quota": "Employee quota", "share_sub_x": 2.37, "eff_app_sub_x": 2.37, "prob_pct": 42.2, "status": "MODERATE", "min_capital_inr": 13617.0, "allotted_value_inr": 13617.0, "profit_if_allotted_inr": 1423.0, "ev_inr": 600.0, "rule_note": "Eligible employees only (₹9/sh discount!) — proportionate up to ₹2L"}], "best_allot_cat": "Retail (RII) (100%)", "best_allot_pct": 100.0, "sub_delta_x": 0.02, "signal_flip": "", "nifty_20d_ret": 0.48, "vix_level": 13.11, "live_sub_total_x": 0.22, "live_qib_x": 0.0, "live_nii_x": 0.23, "live_retail_x": 0.85, "latest_bid_time": "23rd Dec 2026 14:11", "pred_listing_gain_pct": 0.3, "pred_listing_price": 98.3, "range_pm5_price": "₹93.4 – ₹103.2", "range_pm5_gain": "-4.7% to +5.3%", "emp_within_5pct": 56, "range_80_gain_pct": "-2.1% to +7.0%", "range_80_price": "₹95.9 – ₹104.9", "prob_positive_pct": 46.6, "prob_ge_10_pct": null, "signal": "AVOID", "model_used": "day2_fallback", "drivers": "Weak sub (0.22x); Anchor 44% (Tier-1: 63%, 24/70); Nifty 20d +0.5%; VIX 13.1; PAT 34.5%; Rich P/E (233.3); 30d Mainboard regime +1.8%", "investorgain_url": "https://www.investorgain.com/subscription/sagar-defence-engineering-ipo/2387/", "closing_today": "No (closes 2026-12-24)"}, {"company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "issue_size_cr": 134.64, "issue_price": 136.0, "has_anchor": "Yes", "anchor_pct": 30.0, "anchor_tier1_pct": 0.0, "anchor_tier1_count": 0, "anchor_total_count": 4, "pe_ratio": 16.5, "lot_size": 110, "min_ticket_inr": 14960.0, "est_allotment_pct": 100.0, "profit_per_lot_inr": -50.0, "ev_per_lot_inr": -50.0, "allotment_odds": [{"category": "Retail (RII)", "quota": "1 min lot", "share_sub_x": 0.96, "eff_app_sub_x": 0.96, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 14960.0, "allotted_value_inr": 14960.0, "profit_if_allotted_inr": -50.0, "ev_inr": -50.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "sHNI (₹2–10L)", "quota": "Min sHNI lot", "share_sub_x": 0.4, "eff_app_sub_x": 0.4, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 209440.0, "allotted_value_inr": 209440.0, "profit_if_allotted_inr": -706.0, "ev_inr": -706.0, "rule_note": "SEBI draw of lots: max 1 sHNI-size minimum lot per winner"}, {"category": "bHNI (>₹10L)", "quota": "Bid ~₹10L+ (gets ~₹2L lot)", "share_sub_x": 0.41, "eff_app_sub_x": 0.09, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 1002320.0, "allotted_value_inr": 209440.0, "profit_if_allotted_inr": -706.0, "ev_inr": -706.0, "rule_note": "Mainboard rule: each winner gets 1 ~₹2L (sHNI-size) lot → 4.79× better odds (est. app-wise ≈ 0.41 ÷ 4.79 = 0.09×; default 4.87×)"}], "best_allot_cat": "Any (Retail (RII) min ₹)", "best_allot_pct": 100.0, "sub_delta_x": 0.02, "signal_flip": "", "nifty_20d_ret": 0.48, "vix_level": 13.11, "live_sub_total_x": 0.85, "live_qib_x": 1.0, "live_nii_x": 0.41, "live_retail_x": 0.96, "latest_bid_time": "23rd Dec 2026 14:11", "pred_listing_gain_pct": -0.34, "pred_listing_price": 135.54, "range_pm5_price": "₹128.8 – ₹142.3", "range_pm5_gain": "-5.3% to +4.7%", "emp_within_5pct": 60, "range_80_gain_pct": "-2.7% to +6.4%", "range_80_price": "₹132.3 – ₹144.7", "prob_positive_pct": 47.6, "prob_ge_10_pct": null, "signal": "AVOID", "model_used": "day2_fallback", "drivers": "Weak sub (0.85x); Anchor 30% (Tier-1: 0%, 0/4); Nifty 20d +0.5%; VIX 13.1; PAT 9.8%; Reasonable P/E (16.5); 30d Mainboard regime +1.8%", "investorgain_url": "https://www.investorgain.com/subscription/krishna-buildspace-ipo/2091/", "closing_today": "No (closes 2026-12-24)"}, {"company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "issue_size_cr": 64.83, "issue_price": 108.0, "has_anchor": "No", "anchor_pct": 0.0, "anchor_tier1_pct": null, "anchor_tier1_count": null, "anchor_total_count": null, "pe_ratio": 13.76, "lot_size": 1200, "min_ticket_inr": 129600.0, "est_allotment_pct": 38.0, "profit_per_lot_inr": -7202.0, "ev_per_lot_inr": -2738.0, "allotment_odds": [{"category": "Individual (SME)", "quota": "Min SME app", "share_sub_x": 2.63, "eff_app_sub_x": 2.63, "prob_pct": 38.0, "status": "MODERATE", "min_capital_inr": 259200.0, "allotted_value_inr": 259200.0, "profit_if_allotted_inr": -14403.0, "ev_inr": -5476.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "sHNI (SME <₹10L)", "quota": "Min sHNI lot", "share_sub_x": 2.17, "eff_app_sub_x": 2.17, "prob_pct": 46.1, "status": "MODERATE", "min_capital_inr": 388800.0, "allotted_value_inr": 388800.0, "profit_if_allotted_inr": -21605.0, "ev_inr": -9956.0, "rule_note": "SEBI draw of lots: max 1 sHNI-size minimum lot per winner"}, {"category": "bHNI (>₹10L)", "quota": "SME bHNI (>₹10L)", "share_sub_x": 2.12, "eff_app_sub_x": 0.8, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 1036800.0, "allotted_value_inr": 388800.0, "profit_if_allotted_inr": -21605.0, "ev_inr": -21605.0, "rule_note": "SME rule: min bHNI >₹10L (8 lots) but winners get 1 sHNI-size lot (3 lots) → 2.67× better odds (2.12 ÷ 2.67 = 0.80×)"}], "best_allot_cat": "bHNI (>₹10L) (100%)", "best_allot_pct": 100.0, "sub_delta_x": 0.22, "signal_flip": "", "nifty_20d_ret": -0.92, "vix_level": 13.62, "live_sub_total_x": 2.47, "live_qib_x": 4.35, "live_nii_x": 2.14, "live_retail_x": 2.63, "latest_bid_time": "23rd Dec 2026 14:11", "pred_listing_gain_pct": -5.56, "pred_listing_price": 102.0, "range_pm5_price": "₹96.9 – ₹107.1", "range_pm5_gain": "-10.6% to -0.6%", "emp_within_5pct": 34, "range_80_gain_pct": "-14.1% to -2.0%", "range_80_price": "₹92.7 – ₹105.9", "prob_positive_pct": 10.4, "prob_ge_10_pct": 2.6, "signal": "AVOID", "model_used": "closing_day_full", "drivers": "No anchor; Nifty 20d -0.9%; VIX 13.6; PAT 10.1%; Intraday Δ +0.22x; Reasonable P/E (13.8); 30d SME regime +0.0%", "investorgain_url": "https://www.investorgain.com/subscription/ecofuel-systems-india-ipo/1634/", "closing_today": "Yes"}, {"company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "issue_size_cr": 47.47, "issue_price": 84.0, "has_anchor": "No", "anchor_pct": 0.0, "anchor_tier1_pct": null, "anchor_tier1_count": null, "anchor_total_count": null, "pe_ratio": 11.28, "lot_size": 1600, "min_ticket_inr": 134400.0, "est_allotment_pct": 100.0, "profit_per_lot_inr": -10228.0, "ev_per_lot_inr": -10228.0, "allotment_odds": [{"category": "Individual (SME)", "quota": "Min SME app", "share_sub_x": 0.98, "eff_app_sub_x": 0.98, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 268800.0, "allotted_value_inr": 268800.0, "profit_if_allotted_inr": -20457.0, "ev_inr": -20457.0, "rule_note": "SEBI lottery: 1 lot/winner (shares basis; app-wise is often slightly better)"}, {"category": "NII / HNI (SME)", "quota": "Combined NII quota", "share_sub_x": 0.49, "eff_app_sub_x": 0.49, "prob_pct": 100.0, "status": "SURE-SHOT", "min_capital_inr": 403200.0, "allotted_value_inr": 403200.0, "profit_if_allotted_inr": -30685.0, "ev_inr": -30685.0, "rule_note": "Fixed-price SME combined NII quota (no separate sHNI/bHNI split); min 3 lots per winner"}], "best_allot_cat": "Any (Individual (SME) min ₹)", "best_allot_pct": 100.0, "sub_delta_x": 0.0, "signal_flip": "", "nifty_20d_ret": 0.48, "vix_level": 13.11, "live_sub_total_x": 0.73, "live_qib_x": 0.0, "live_nii_x": 0.49, "live_retail_x": 0.98, "latest_bid_time": "23rd Dec 2026 14:11", "pred_listing_gain_pct": -7.61, "pred_listing_price": 77.61, "range_pm5_price": "₹73.7 – ₹81.5", "range_pm5_gain": "-12.6% to -2.6%", "emp_within_5pct": 34, "range_80_gain_pct": "-10.0% to -0.9%", "range_80_price": "₹75.6 – ₹83.2", "prob_positive_pct": 15.7, "prob_ge_10_pct": null, "signal": "AVOID", "model_used": "day2_fallback", "drivers": "Weak sub (0.73x); No anchor; Nifty 20d +0.5%; VIX 13.1; PAT 19.0%; Reasonable P/E (11.3); 30d SME regime +0.0%", "investorgain_url": "https://www.investorgain.com/subscription/maharaja-polyfab-ipo/2417/", "closing_today": "No (closes 2026-12-24)"}], "last_15": [{"listing_date": "2026-12-23", "company_name": "Svatantra Microfin Ltd.", "category": "Mainboard", "issue_price": 110.0, "pred_listing_price": 112.47, "actual_listing_price": 112.0, "price_err_inr": 0.47, "price_ape_pct": 0.42, "pred_gain_pct": 2.24, "actual_gain_pct": 1.82, "final_sub_total_x": 2.45, "signal": "AVOID", "check": "HIT"}, {"listing_date": "2026-12-23", "company_name": "Sillverton Industries Ltd.", "category": "Mainboard", "issue_price": 72.0, "pred_listing_price": 73.25, "actual_listing_price": 71.0, "price_err_inr": 2.25, "price_ape_pct": 3.17, "pred_gain_pct": 1.74, "actual_gain_pct": -1.39, "final_sub_total_x": 7.66, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-22", "company_name": "Alps Digital Devices Ltd.", "category": "SME", "issue_price": 118.0, "pred_listing_price": 123.89, "actual_listing_price": 118.0, "price_err_inr": 5.89, "price_ape_pct": 4.99, "pred_gain_pct": 4.99, "actual_gain_pct": 0.0, "final_sub_total_x": 21.92, "signal": "SELECTIVE", "check": "HIT"}, {"listing_date": "2026-12-22", "company_name": "Paptech Corp Ltd.", "category": "SME", "issue_price": 100.0, "pred_listing_price": 94.54, "actual_listing_price": 100.08, "price_err_inr": -5.54, "price_ape_pct": 5.54, "pred_gain_pct": -5.46, "actual_gain_pct": 0.08, "final_sub_total_x": 1.14, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-22", "company_name": "Meta Tech Ventures Ltd.", "category": "SME", "issue_price": 77.0, "pred_listing_price": 74.33, "actual_listing_price": 61.6, "price_err_inr": 12.73, "price_ape_pct": 20.66, "pred_gain_pct": -3.47, "actual_gain_pct": -20.0, "final_sub_total_x": 64.52, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-22", "company_name": "Dasra Healthcare Ltd.", "category": "SME", "issue_price": 194.0, "pred_listing_price": 178.99, "actual_listing_price": 180.0, "price_err_inr": -1.01, "price_ape_pct": 0.56, "pred_gain_pct": -7.73, "actual_gain_pct": -7.22, "final_sub_total_x": 2.12, "signal": "AVOID", "check": "HIT"}, {"listing_date": "2026-12-18", "company_name": "Atomberg Technologies Ltd.", "category": "Mainboard", "issue_price": 127.0, "pred_listing_price": 177.89, "actual_listing_price": 166.0, "price_err_inr": 11.89, "price_ape_pct": 7.16, "pred_gain_pct": 40.07, "actual_gain_pct": 30.71, "final_sub_total_x": 132.64, "signal": "APPLY", "check": "HIT"}, {"listing_date": "2026-12-18", "company_name": "Oravel Stays Ltd.", "category": "Mainboard", "issue_price": 13.0, "pred_listing_price": 13.0, "actual_listing_price": 13.5, "price_err_inr": -0.5, "price_ape_pct": 3.72, "pred_gain_pct": -0.02, "actual_gain_pct": 3.85, "final_sub_total_x": 1.89, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-18", "company_name": "Govindah Nutrition Ltd.", "category": "SME", "issue_price": 178.0, "pred_listing_price": 167.0, "actual_listing_price": 142.4, "price_err_inr": 24.6, "price_ape_pct": 17.27, "pred_gain_pct": -6.18, "actual_gain_pct": -20.0, "final_sub_total_x": 2.18, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-17", "company_name": "Social Worth Technologies Ltd.", "category": "Mainboard", "issue_price": 179.0, "pred_listing_price": 184.64, "actual_listing_price": 177.95, "price_err_inr": 6.69, "price_ape_pct": 3.76, "pred_gain_pct": 3.15, "actual_gain_pct": -0.59, "final_sub_total_x": 2.85, "signal": "SELECTIVE", "check": "HIT"}, {"listing_date": "2026-12-17", "company_name": "Lalbaba Engineering Ltd.", "category": "Mainboard", "issue_price": 422.0, "pred_listing_price": 490.3, "actual_listing_price": 530.05, "price_err_inr": -39.75, "price_ape_pct": 7.5, "pred_gain_pct": 16.19, "actual_gain_pct": 25.6, "final_sub_total_x": 66.16, "signal": "APPLY", "check": "HIT"}, {"listing_date": "2026-12-16", "company_name": "Aditya Creative Ornaments Ltd.", "category": "SME", "issue_price": 106.0, "pred_listing_price": 102.68, "actual_listing_price": 105.9, "price_err_inr": -3.22, "price_ape_pct": 3.04, "pred_gain_pct": -3.13, "actual_gain_pct": -0.09, "final_sub_total_x": 1.49, "signal": "AVOID", "check": "HIT"}, {"listing_date": "2026-12-16", "company_name": "InCred Holdings Ltd.", "category": "Mainboard", "issue_price": 130.0, "pred_listing_price": 133.68, "actual_listing_price": 129.8, "price_err_inr": 3.88, "price_ape_pct": 2.99, "pred_gain_pct": 2.83, "actual_gain_pct": -0.15, "final_sub_total_x": 4.48, "signal": "AVOID", "check": "HIT"}, {"listing_date": "2026-12-16", "company_name": "Veritas Finance Ltd.", "category": "Mainboard", "issue_price": 351.0, "pred_listing_price": 355.23, "actual_listing_price": 325.0, "price_err_inr": 30.23, "price_ape_pct": 9.3, "pred_gain_pct": 1.2, "actual_gain_pct": -7.41, "final_sub_total_x": 1.1, "signal": "AVOID", "check": "CLOSE"}, {"listing_date": "2026-12-15", "company_name": "Mehta Hitech Industries Ltd.", "category": "Mainboard", "issue_price": 240.0, "pred_listing_price": 267.64, "actual_listing_price": 270.0, "price_err_inr": -2.36, "price_ape_pct": 0.88, "pred_gain_pct": 11.51, "actual_gain_pct": 12.5, "final_sub_total_x": 82.93, "signal": "APPLY", "check": "HIT"}], "versions": [{"timestamp_ist": "2026-12-23 12:37 IST", "new_ipos_fetched": 0, "trained_rows": 721, "trained_through_date": "2026-12-22", "halflife_days": null, "dual_log_wt": 0.3, "log_mode": "asinh", "metrics": {"count": 246, "r2": 0.4816, "spearman": 0.7005, "mae_gain_pct": 12.59, "lp_mape_pct": 10.26, "lp_median_ape_pct": 7.13, "within_10pct_lp": 66.3, "dir_acc_pct": 75.6, "auc_pos": 0.803, "auc_ge_10": 0.8762, "composite_score": 0.2676}, "promoted": true}, {"timestamp_ist": "2026-12-23 12:57 IST", "version": "v3-20261223-1257", "new_ipos_fetched": 0, "trained_rows": 721, "trained_through_date": "2026-12-22", "halflife_days": null, "dual_log_wt": 0.3, "log_mode": "asinh (v3_macro+fund_79f)", "metrics": {"count": 246, "r2": 0.4807, "spearman": 0.6969, "mae_gain_pct": 12.64, "lp_mape_pct": 10.27, "lp_median_ape_pct": 7.29, "within_5pct_lp": 37.0, "within_10pct_lp": 64.2, "dir_acc_pct": 75.2, "auc_pos": 0.8191, "auc_ge_10": 0.8644, "composite_score": 0.2656}, "promoted": true}, {"timestamp_ist": "2026-12-23 13:35 IST", "version": "v4-20261223-1335", "new_ipos_fetched": 0, "trained_rows": 721, "trained_through_date": "2026-12-22", "halflife_days": null, "dual_log_wt": 0.0, "log_mode": "v4_hurdle_only", "metrics": {"r2": 0.5033, "spearman": 0.7045, "mae_gain_pct": 12.44, "lp_mape_pct": 10.11, "lp_median_ape_pct": 7.17, "within_5pct_lp": 37.8, "within_10pct_lp": 64.6, "dir_acc_pct": 76.4, "apply_n": 87, "apply_prec_pos": 87.4, "apply_avg_gain": 36.06, "composite_score": 0.2809, "count": 246, "auc_pos": 0.8164, "auc_ge_10": 0.8665}, "promoted": true}, {"timestamp_ist": "2026-12-23 14:17 IST", "version": "v4-20261223-1417", "new_ipos_fetched": 2, "trained_rows": 723, "trained_through_date": "2026-12-23", "halflife_days": null, "dual_log_wt": 0.0, "log_mode": "v4_hurdle_only", "champ_score": 0.2809, "metrics": {"r2": 0.5042, "spearman": 0.7034, "mae_gain_pct": 12.35, "lp_mape_pct": 10.04, "lp_median_ape_pct": 7.14, "within_5pct_lp": 37.9, "within_10pct_lp": 64.9, "dir_acc_pct": 76.2, "apply_n": 87, "apply_prec_pos": 87.4, "apply_avg_gain": 36.06, "composite_score": 0.2822, "count": 248, "auc_pos": 0.8141, "auc_ge_10": 0.8674}, "promoted": true}], "history": [{"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.17, "signal": "AVOID", "pred_listing_gain_pct": -0.18, "pred_listing_price": 141.75, "prob_positive_pct": 52.2, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.17, "signal": "AVOID", "pred_listing_gain_pct": -1.66, "pred_listing_price": 96.37, "prob_positive_pct": 46.8, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.67, "signal": "AVOID", "pred_listing_gain_pct": -2.02, "pred_listing_price": 133.26, "prob_positive_pct": 39.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.19, "signal": "AVOID", "pred_listing_gain_pct": -4.85, "pred_listing_price": 68.51, "prob_positive_pct": 24.2, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 1.55, "signal": "AVOID", "pred_listing_gain_pct": -5.31, "pred_listing_price": 102.27, "prob_positive_pct": 7.6, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:16 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.57, "signal": "AVOID", "pred_listing_gain_pct": -6.67, "pred_listing_price": 78.4, "prob_positive_pct": 14.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.28, "signal": "AVOID", "pred_listing_gain_pct": 0.59, "pred_listing_price": 142.84, "prob_positive_pct": 54.0, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.18, "signal": "AVOID", "pred_listing_gain_pct": -0.91, "pred_listing_price": 97.11, "prob_positive_pct": 45.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.69, "signal": "AVOID", "pred_listing_gain_pct": -1.8, "pred_listing_price": 133.56, "prob_positive_pct": 43.2, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.25, "signal": "AVOID", "pred_listing_gain_pct": -4.12, "pred_listing_price": 69.03, "prob_positive_pct": 28.3, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 1.68, "signal": "AVOID", "pred_listing_gain_pct": -4.73, "pred_listing_price": 102.9, "prob_positive_pct": 7.2, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:37 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.59, "signal": "AVOID", "pred_listing_gain_pct": -6.97, "pred_listing_price": 78.15, "prob_positive_pct": 14.7, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.28, "signal": "AVOID", "pred_listing_gain_pct": 0.59, "pred_listing_price": 142.84, "prob_positive_pct": 54.0, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.18, "signal": "AVOID", "pred_listing_gain_pct": -0.91, "pred_listing_price": 97.11, "prob_positive_pct": 45.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.69, "signal": "AVOID", "pred_listing_gain_pct": -1.8, "pred_listing_price": 133.56, "prob_positive_pct": 43.2, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.25, "signal": "AVOID", "pred_listing_gain_pct": -4.12, "pred_listing_price": 69.03, "prob_positive_pct": 28.3, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 1.68, "signal": "AVOID", "pred_listing_gain_pct": -4.73, "pred_listing_price": 102.9, "prob_positive_pct": 7.2, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:48 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.59, "signal": "AVOID", "pred_listing_gain_pct": -6.97, "pred_listing_price": 78.15, "prob_positive_pct": 14.7, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.39, "signal": "AVOID", "pred_listing_gain_pct": 1.83, "pred_listing_price": 144.6, "prob_positive_pct": 57.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.19, "signal": "AVOID", "pred_listing_gain_pct": 1.18, "pred_listing_price": 99.16, "prob_positive_pct": 51.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.71, "signal": "AVOID", "pred_listing_gain_pct": -0.79, "pred_listing_price": 134.93, "prob_positive_pct": 46.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.44, "signal": "AVOID", "pred_listing_gain_pct": -3.74, "pred_listing_price": 69.3, "prob_positive_pct": 38.5, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.62, "signal": "AVOID", "pred_listing_gain_pct": -4.81, "pred_listing_price": 79.96, "prob_positive_pct": 16.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 12:57 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 1.89, "signal": "AVOID", "pred_listing_gain_pct": -6.0, "pred_listing_price": 101.52, "prob_positive_pct": 7.2, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.39, "signal": "AVOID", "pred_listing_gain_pct": 1.83, "pred_listing_price": 144.59, "prob_positive_pct": 57.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.19, "signal": "AVOID", "pred_listing_gain_pct": 1.18, "pred_listing_price": 99.16, "prob_positive_pct": 51.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.71, "signal": "AVOID", "pred_listing_gain_pct": -0.79, "pred_listing_price": 134.92, "prob_positive_pct": 47.0, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.44, "signal": "AVOID", "pred_listing_gain_pct": -3.74, "pred_listing_price": 69.3, "prob_positive_pct": 38.5, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.62, "signal": "AVOID", "pred_listing_gain_pct": -4.8, "pred_listing_price": 79.96, "prob_positive_pct": 16.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:02 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 1.89, "signal": "AVOID", "pred_listing_gain_pct": -6.0, "pred_listing_price": 101.52, "prob_positive_pct": 7.2, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.47, "signal": "AVOID", "pred_listing_gain_pct": 1.78, "pred_listing_price": 144.53, "prob_positive_pct": 64.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.19, "signal": "AVOID", "pred_listing_gain_pct": 0.78, "pred_listing_price": 98.77, "prob_positive_pct": 50.6, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.73, "signal": "AVOID", "pred_listing_gain_pct": -0.04, "pred_listing_price": 135.94, "prob_positive_pct": 51.1, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.45, "signal": "AVOID", "pred_listing_gain_pct": -4.95, "pred_listing_price": 68.43, "prob_positive_pct": 28.4, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 2.02, "signal": "AVOID", "pred_listing_gain_pct": -5.65, "pred_listing_price": 101.89, "prob_positive_pct": 7.6, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:35 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.69, "signal": "AVOID", "pred_listing_gain_pct": -7.39, "pred_listing_price": 77.79, "prob_positive_pct": 16.5, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.47, "signal": "AVOID", "pred_listing_gain_pct": 1.84, "pred_listing_price": 144.61, "prob_positive_pct": 64.9, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.19, "signal": "AVOID", "pred_listing_gain_pct": 0.78, "pred_listing_price": 98.76, "prob_positive_pct": 50.6, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.73, "signal": "AVOID", "pred_listing_gain_pct": 0.01, "pred_listing_price": 136.01, "prob_positive_pct": 51.7, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.45, "signal": "AVOID", "pred_listing_gain_pct": -4.95, "pred_listing_price": 68.43, "prob_positive_pct": 28.4, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 2.02, "signal": "AVOID", "pred_listing_gain_pct": -5.65, "pred_listing_price": 101.89, "prob_positive_pct": 7.6, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 13:47 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.69, "signal": "AVOID", "pred_listing_gain_pct": -7.39, "pred_listing_price": 77.79, "prob_positive_pct": 16.8, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.69, "signal": "AVOID", "pred_listing_gain_pct": 2.49, "pred_listing_price": 145.54, "prob_positive_pct": 65.3, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.2, "signal": "AVOID", "pred_listing_gain_pct": 0.75, "pred_listing_price": 98.74, "prob_positive_pct": 50.5, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.53, "signal": "AVOID", "pred_listing_gain_pct": 0.06, "pred_listing_price": 72.05, "prob_positive_pct": 55.9, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.83, "signal": "AVOID", "pred_listing_gain_pct": 0.03, "pred_listing_price": 136.05, "prob_positive_pct": 51.7, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 2.25, "signal": "AVOID", "pred_listing_gain_pct": -5.73, "pred_listing_price": 101.81, "prob_positive_pct": 7.6, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:01 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.73, "signal": "AVOID", "pred_listing_gain_pct": -7.54, "pred_listing_price": 77.67, "prob_positive_pct": 16.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.69, "signal": "AVOID", "pred_listing_gain_pct": 2.15, "pred_listing_price": 145.05, "prob_positive_pct": 59.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.53, "signal": "AVOID", "pred_listing_gain_pct": 0.58, "pred_listing_price": 72.42, "prob_positive_pct": 60.5, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.2, "signal": "AVOID", "pred_listing_gain_pct": 0.16, "pred_listing_price": 98.16, "prob_positive_pct": 45.8, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.83, "signal": "AVOID", "pred_listing_gain_pct": -0.37, "pred_listing_price": 135.49, "prob_positive_pct": 47.4, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 2.25, "signal": "AVOID", "pred_listing_gain_pct": -5.47, "pred_listing_price": 102.1, "prob_positive_pct": 10.5, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:17 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.73, "signal": "AVOID", "pred_listing_gain_pct": -7.6, "pred_listing_price": 77.62, "prob_positive_pct": 15.7, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Supreet Chemicals Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 1.8, "signal": "AVOID", "pred_listing_gain_pct": 2.77, "pred_listing_price": 145.93, "prob_positive_pct": 60.0, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Neptune Holidays Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 0.68, "signal": "AVOID", "pred_listing_gain_pct": 0.44, "pred_listing_price": 72.32, "prob_positive_pct": 61.4, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Sagar Defence Engineering Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.22, "signal": "AVOID", "pred_listing_gain_pct": 0.3, "pred_listing_price": 98.3, "prob_positive_pct": 46.6, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Krishna Buildspace Ltd.", "category": "Mainboard", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.85, "signal": "AVOID", "pred_listing_gain_pct": -0.34, "pred_listing_price": 135.54, "prob_positive_pct": 47.6, "model_used": "day2_fallback"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Ecofuel Systems India Ltd.", "category": "SME", "close_date": "2026-12-23", "closing_today": "Yes", "live_sub_total_x": 2.47, "signal": "AVOID", "pred_listing_gain_pct": -5.56, "pred_listing_price": 102.0, "prob_positive_pct": 10.4, "model_used": "closing_day_full"}, {"run_timestamp_ist": "2026-12-23 14:45 IST", "target_date": "2026-12-23", "company_name": "Maharaja Polyfab Ltd.", "category": "SME", "close_date": "2026-12-24", "closing_today": "No (closes 2026-12-24)", "live_sub_total_x": 0.73, "signal": "AVOID", "pred_listing_gain_pct": -7.61, "pred_listing_price": 77.61, "prob_positive_pct": 15.7, "model_used": "day2_fallback"}], "model": {"version": "v4-20261223-1417", "selected_feature_set": "v4_hurdle_only", "dataset_span": {"min_date": "2025-01-01", "max_date": "2026-12-23", "total": 723, "mainboard": 243, "sme": 480}, "monthly_bt": [{"month": "2026-06", "count": 7, "avg_pred": 6.3, "avg_actual": 8.7, "mape": 9.35, "w10": 42.9, "dir_acc": 85.7}, {"month": "2026-07", "count": 33, "avg_pred": 10.6, "avg_actual": 18.0, "mape": 12.45, "w10": 60.6, "dir_acc": 87.9}, {"month": "2026-08", "count": 40, "avg_pred": 12.7, "avg_actual": 20.8, "mape": 10.08, "w10": 65.0, "dir_acc": 87.5}, {"month": "2026-09", "count": 70, "avg_pred": 10.6, "avg_actual": 15.2, "mape": 9.81, "w10": 62.9, "dir_acc": 78.6}, {"month": "2026-10", "count": 46, "avg_pred": 8.8, "avg_actual": 12.9, "mape": 11.85, "w10": 56.5, "dir_acc": 65.2}, {"month": "2026-11", "count": 17, "avg_pred": 12.5, "avg_actual": 13.3, "mape": 8.15, "w10": 82.4, "dir_acc": 88.2}, {"month": "2026-12", "count": 35, "avg_pred": 4.2, "avg_actual": 3.8, "mape": 6.87, "w10": 80.0, "dir_acc": 54.3}], "trained_rows": 723, "trained_through_date": "2026-12-23", "holdout_split": {"count": 248, "min_date": "2026-06-24", "max_date": "2026-12-23"}, "metrics": {"r2": 0.5042, "spearman": 0.7034, "mae_gain_pct": 12.35, "lp_mape_pct": 10.04, "lp_median_ape_pct": 7.14, "within_5pct_lp": 37.9, "within_10pct_lp": 64.9, "dir_acc_pct": 76.2, "apply_n": 87, "apply_prec_pos": 87.4, "apply_avg_gain": 36.06, "composite_score": 0.2822, "count": 248, "auc_pos": 0.8141, "auc_ge_10": 0.8674}, "by_cat": {"Mainboard": {"count": 109, "r2": 0.4976, "spearman": 0.7608, "mae_gain_pct": 10.67, "lp_mape_pct": 8.84, "within_5pct_lp": 41.3, "within_10pct_lp": 69.7, "dir_acc_pct": 78.0}, "SME": {"count": 139, "r2": 0.5068, "spearman": 0.6355, "mae_gain_pct": 13.67, "lp_mape_pct": 10.98, "within_5pct_lp": 35.3, "within_10pct_lp": 61.2, "dir_acc_pct": 74.8}}, "day2": {"mae_gain_pct": 11.78, "rmse_gain_pct": 18.32, "r2": 0.4318, "spearman": 0.5406, "dir_acc_pct": 62.8, "listing_price_mae_inr": 23.11, "listing_price_mape_pct": 9.99}, "clf": {"auc_pos": 0.8141, "acc_pos_pct": 76.2, "auc_ge_10": 0.8674}, "bt": {"APPLY": {"count": 87, "avg_actual_gain_pct": 36.06, "median_actual_gain_pct": 29.03, "win_rate_pos_pct": 87.4, "pct_ge_10_gain": 77.0}, "SELECTIVE": {"count": 44, "avg_actual_gain_pct": 6.84, "median_actual_gain_pct": 4.9, "win_rate_pos_pct": 75.0, "pct_ge_10_gain": 31.8}, "AVOID": {"count": 117, "avg_actual_gain_pct": 0.53, "median_actual_gain_pct": 0.0, "win_rate_pos_pct": 41.0, "pct_ge_10_gain": 9.4}, "ALL": {"count": 248, "avg_actual_gain_pct": 14.11, "median_actual_gain_pct": 3.18, "win_rate_pos_pct": 63.3, "pct_ge_10_gain": 37.1}}, "top_features": [{"feature": "log_final_total", "importance_r2": 0.3828, "std": 0.0467}, {"feature": "log_final_qib", "importance_r2": 0.0604, "std": 0.0098}, {"feature": "log_final_retail", "importance_r2": 0.0473, "std": 0.0086}, {"feature": "log_implied_demand_cr", "importance_r2": 0.0234, "std": 0.01}, {"feature": "mom_final_vs_d2_retail", "importance_r2": 0.019, "std": 0.005}, {"feature": "pb_ratio_log", "importance_r2": 0.0152, "std": 0.0046}, {"feature": "nifty_vol_20d", "importance_r2": 0.0112, "std": 0.0049}, {"feature": "nifty_5d_ret", "importance_r2": 0.0096, "std": 0.0016}, {"feature": "log_qib_x_issue_size", "importance_r2": 0.0087, "std": 0.0044}, {"feature": "nii_to_retail_ratio_final", "importance_r2": 0.0074, "std": 0.0032}, {"feature": "mom_final_vs_d2_qib", "importance_r2": 0.0069, "std": 0.0022}, {"feature": "log_d2_retail", "importance_r2": 0.0065, "std": 0.0047}, {"feature": "roce_pct_clipped", "importance_r2": 0.0061, "std": 0.0028}, {"feature": "debt_equity_clipped", "importance_r2": 0.006, "std": 0.0018}, {"feature": "log_d2_total", "importance_r2": 0.0059, "std": 0.0035}], "holdout_points": [[-4.8, -4.3, "AVOID", "SME", "Leapfrog Engineering Services ", "2026-06-24"], [-10.0, -19.9, "AVOID", "SME", "Liotech Industries Ltd.", "2026-06-24"], [-3.8, 2.2, "AVOID", "SME", "Diksha Polymers Ltd.", "2026-06-24"], [17.2, 3.9, "APPLY", "SME", "Clay Craft India Ltd.", "2026-06-24"], [51.8, 90.0, "APPLY", "SME", "Avience Biomedicals Ltd.", "2026-06-25"], [-2.4, -11.2, "AVOID", "Mainboard", "Turtlemint Fintech Solutions L", "2026-06-29"], [-3.9, 0.0, "AVOID", "SME", "Anubhav Plast Ltd.", "2026-06-29"], [3.7, 2.6, "SELECTIVE", "SME", "Shreedhar Spinners Ltd.", "2026-07-01"], [-5.0, -38.1, "AVOID", "Mainboard", "Waterways Leisure Tourism Ltd.", "2026-07-01"], [-3.3, -20.0, "AVOID", "SME", "Riyaasat Lifestyle Ltd.", "2026-07-01"], [34.3, 37.7, "APPLY", "Mainboard", "Advit Jewels Ltd.", "2026-07-01"], [-1.8, -20.0, "AVOID", "SME", "Jivial Industries Ltd.", "2026-07-01"], [-8.2, 0.0, "AVOID", "Mainboard", "CSM Technologies Ltd.", "2026-07-02"], [-5.4, 4.8, "AVOID", "SME", "Crazy Snacks Ltd.", "2026-07-03"], [-9.5, -4.4, "AVOID", "Mainboard", "Aastha Spintex Ltd.", "2026-07-06"], [-7.5, 11.8, "AVOID", "SME", "Adon Agro Commodities Ltd.", "2026-07-06"], [-1.1, 90.0, "AVOID", "SME", "Teja Engineering Industries Lt", "2026-07-07"], [3.6, 15.0, "SELECTIVE", "SME", "Atharva Polyplast Ltd.", "2026-07-07"], [-2.2, -20.0, "AVOID", "SME", "Seemax Resources Ltd.", "2026-07-07"], [0.4, 6.0, "AVOID", "SME", "Sampark India Logistics Ltd.", "2026-07-07"], [-11.6, 0.0, "AVOID", "SME", "Vinit Mobile Ltd.", "2026-07-07"], [36.6, 42.2, "APPLY", "SME", "Kratikal Tech Ltd.", "2026-07-07"], [16.5, 10.6, "APPLY", "Mainboard", "Knack Packaging Ltd.", "2026-07-08"], [67.3, 67.7, "APPLY", "SME", "IC Electricals Co.Ltd.", "2026-07-10"], [31.6, 35.8, "APPLY", "Mainboard", "Kusumgar Ltd.", "2026-07-15"], [11.8, 16.8, "APPLY", "Mainboard", "Laser Power & Infra Ltd.", "2026-07-16"], [9.1, 3.0, "SELECTIVE", "SME", "Happy Steels Ltd.", "2026-07-16"], [39.9, 66.2, "APPLY", "SME", "Devson Catalyst Ltd.", "2026-07-16"], [-9.4, 0.0, "AVOID", "Mainboard", "Alpine Texworld Ltd.", "2026-07-21"], [53.2, 90.0, "APPLY", "SME", "Millworks Technologies Ltd.", "2026-07-21"], [19.3, 6.8, "APPLY", "Mainboard", "SBI Funds Management Ltd.", "2026-07-21"], [1.3, 9.6, "AVOID", "SME", "Sotefin Bharat Ltd.", "2026-07-23"], [31.4, 18.0, "APPLY", "Mainboard", "Caliber Mining & Logistics Ltd", "2026-07-24"], [-7.5, 0.0, "AVOID", "SME", "Gulf Lloyds (India) Ltd.", "2026-07-27"], [9.9, 13.0, "SELECTIVE", "SME", "Metalic Technoforge Ltd.", "2026-07-28"], [24.5, 90.0, "APPLY", "SME", "Shree Balaji (Mala) Textiles L", "2026-07-29"], [18.3, 44.3, "APPLY", "Mainboard", "Indo-MIM Ltd.", "2026-07-30"], [1.1, 8.5, "AVOID", "Mainboard", "Lohia Corp Ltd.", "2026-07-30"], [4.7, 7.1, "SELECTIVE", "Mainboard", "Xtranet Technologies Ltd.", "2026-07-30"], [2.9, -0.1, "AVOID", "SME", "Silverstorm Parks & Resorts Lt", "2026-07-31"], [-8.3, -1.1, "AVOID", "SME", "Advance Technoforge Ltd.", "2026-08-03"], [-5.6, -20.0, "AVOID", "SME", "Propshop Events & Exhibitions ", "2026-08-03"], [67.0, 56.1, "APPLY", "SME", "Poojaa Precision Engg.Ltd.", "2026-08-04"], [0.5, 2.3, "AVOID", "SME", "H.R.Hygiene Products Ltd.", "2026-08-05"], [2.8, 10.5, "AVOID", "Mainboard", "Manipal Health Enterprises Ltd", "2026-08-05"], [2.2, 8.9, "AVOID", "Mainboard", "Juniper Green Energy Ltd.", "2026-08-06"], [-1.5, 25.0, "AVOID", "SME", "Oneindig Technologies Ltd.", "2026-08-06"], [32.3, 22.4, "APPLY", "Mainboard", "MV Electrosystems Ltd.", "2026-08-06"], [9.8, 13.4, "SELECTIVE", "SME", "Dhaval Packaging Ltd.", "2026-08-06"], [-2.5, 6.9, "AVOID", "SME", "Fusion Klassroom Edutech Ltd.", "2026-08-07"], [28.1, 22.1, "APPLY", "SME", "Anawil Wire & Engineering Ltd.", "2026-08-10"], [2.5, 18.6, "AVOID", "SME", "Aegeus Technologies Ltd.", "2026-08-11"], [31.1, 35.9, "APPLY", "Mainboard", "Ardee Industries Ltd.", "2026-08-12"], [30.2, 21.5, "APPLY", "SME", "G.V.Electricals Ltd.", "2026-08-12"], [11.5, 2.0, "APPLY", "Mainboard", "Cube Highways Trust", "2026-08-12"], [50.8, 43.6, "APPLY", "SME", "LAPL Automotive Ltd.", "2026-08-13"], [7.3, 34.0, "SELECTIVE", "Mainboard", "Technocraft Ventures Ltd.", "2026-08-14"], [3.8, 4.3, "SELECTIVE", "Mainboard", "LEAP India Ltd.", "2026-08-14"], [-2.2, 2.9, "AVOID", "SME", "Optimystix Entertainment India", "2026-08-14"], [15.1, 21.4, "APPLY", "Mainboard", "Molbio Diagnostics Ltd.", "2026-08-17"], [22.7, 37.8, "APPLY", "Mainboard", "Dhoot Transmission Ltd.", "2026-08-17"], [16.6, 17.9, "APPLY", "Mainboard", "Milky Mist Dairy Food Ltd.", "2026-08-18"], [-2.1, -20.0, "AVOID", "SME", "Sham Foam Ltd.", "2026-08-18"], [24.7, 35.0, "APPLY", "Mainboard", "Shiprocket Ltd.", "2026-08-19"], [18.8, 63.2, "APPLY", "Mainboard", "Behari Lal Engineering Ltd.", "2026-08-19"], [-2.2, 1.7, "AVOID", "SME", "Pramodini Medicare Ltd.", "2026-08-19"], [-9.9, 0.0, "AVOID", "SME", "Q&T Foods Ltd.", "2026-08-19"], [29.5, 90.0, "APPLY", "SME", "Credent Connect N Care Ltd.", "2026-08-20"], [-8.6, -3.9, "AVOID", "SME", "Skytech Infinite Platform Ltd.", "2026-08-21"], [8.2, 4.3, "SELECTIVE", "SME", "ENS Enterprises Ltd.", "2026-08-21"], [42.9, 74.2, "APPLY", "SME", "Technocrats Plasma Systems Ltd", "2026-08-21"], [19.0, 31.8, "APPLY", "Mainboard", "Lalithaa Jewellery Mart Ltd.", "2026-08-24"], [0.7, 0.4, "AVOID", "Mainboard", "Horizon Industrial Parks Ltd.", "2026-08-24"], [24.9, 10.0, "APPLY", "Mainboard", "Sunshine Pictures Ltd.", "2026-08-25"], [-1.1, 11.1, "AVOID", "Mainboard", "Shankesh Jewellers Ltd.", "2026-08-25"], [10.3, 15.6, "APPLY", "Mainboard", "Gaja Alternative Asset Managem", "2026-08-26"], [-13.7, -0.7, "AVOID", "SME", "Mopshop Distribution Ltd.", "2026-08-26"], [-10.7, 0.0, "AVOID", "SME", "Dhanwel Hybrid Seeds Ltd.", "2026-08-26"], [39.7, 111.3, "APPLY", "Mainboard", "Tempsens Instruments (India) L", "2026-08-28"], [25.0, 21.9, "APPLY", "Mainboard", "Augmont Enterprises Ltd.", "2026-08-31"], [7.0, -10.1, "SELECTIVE", "Mainboard", "Skyways Air Services Ltd.", "2026-09-01"], [-6.1, -2.9, "AVOID", "SME", "ABH Healthcare Ltd.", "2026-09-01"], [34.8, 41.5, "APPLY", "Mainboard", "Hy-Tech Engineers Ltd.", "2026-09-01"], [-5.5, 0.0, "AVOID", "SME", "Madhur Knit Crafts Ltd.", "2026-09-01"], [13.3, 0.0, "APPLY", "Mainboard", "Symbiotec Pharmalab Ltd.", "2026-09-01"], [-7.9, -27.3, "AVOID", "Mainboard", "Annu Projects Ltd.", "2026-09-02"], [23.4, 9.9, "APPLY", "SME", "Sumax Engineering Ltd.", "2026-09-02"], [29.8, 34.1, "APPLY", "Mainboard", "Lumino Industries Ltd.", "2026-09-03"], [54.8, 66.7, "APPLY", "SME", "Kwick Forensic Solutions Ltd.", "2026-09-03"], [32.6, 76.5, "APPLY", "Mainboard", "ESDS Software Solution Ltd.", "2026-09-04"], [11.4, 15.0, "APPLY", "Mainboard", "Priority Jewels Ltd.", "2026-09-04"], [42.0, -2.5, "APPLY", "SME", "Paluck Technologies Ltd.", "2026-09-04"], [5.9, 3.0, "SELECTIVE", "SME", "Complete Sports & Management I", "2026-09-04"], [-4.9, -7.0, "AVOID", "Mainboard", "Purple Style Labs Ltd.", "2026-09-07"], [8.1, 3.7, "SELECTIVE", "SME", "Phychem Technologies Ltd.", "2026-09-07"], [29.8, 90.0, "APPLY", "SME", "Shanti Inorganics Ltd.", "2026-09-07"], [23.4, 52.2, "APPLY", "SME", "Ashutosh Fibre Ltd.", "2026-09-07"], [0.2, 90.0, "AVOID", "SME", "Farm Peace Ltd.", "2026-09-08"], [16.8, 0.0, "APPLY", "Mainboard", "Rays of Belief Ltd.", "2026-09-08"], [13.2, 24.9, "APPLY", "Mainboard", "Deepa Jewellers Ltd.", "2026-09-08"], [-10.7, -20.0, "AVOID", "SME", "Fly-Hi Maritime Travels Ltd.", "2026-09-08"], [-2.1, -20.0, "AVOID", "SME", "Fascinate Textiles Ltd.", "2026-09-10"], [58.9, 77.1, "APPLY", "SME", "Qualiance International Ltd.", "2026-09-11"], [29.8, 33.1, "APPLY", "Mainboard", "Pranav Constructions Ltd.", "2026-09-15"], [-6.8, 0.0, "AVOID", "SME", "Apana Logistics Ltd.", "2026-09-15"], [23.3, 6.6, "APPLY", "Mainboard", "Glass Wall Systems (India) Ltd", "2026-09-16"], [-4.0, -9.8, "AVOID", "Mainboard", "Prasol Chemicals Ltd.", "2026-09-16"], [22.4, 8.5, "APPLY", "Mainboard", "Kanohar Electricals Ltd.", "2026-09-16"], [15.9, 26.0, "APPLY", "Mainboard", "Karamtara Engineering Ltd.", "2026-09-17"], [13.8, 29.4, "APPLY", "Mainboard", "LCC Projects Ltd.", "2026-09-17"], [8.2, 33.3, "SELECTIVE", "SME", "Amtech Esters Ltd.", "2026-09-17"], [11.4, 16.7, "APPLY", "Mainboard", "Steamhouse India Ltd.", "2026-09-17"], [-3.0, -2.6, "AVOID", "Mainboard", "Manipal Payment & Identity Sol", "2026-09-17"], [10.2, 0.0, "APPLY", "Mainboard", "Asset Reconstruction Co.(India", "2026-09-17"], [-6.5, 0.0, "AVOID", "SME", "Vinod Texworld Ltd.", "2026-09-17"], [19.4, 19.4, "APPLY", "Mainboard", "Rentomojo Ltd.", "2026-09-17"], [-8.2, 0.0, "AVOID", "SME", "Infrax Renewable Ltd.", "2026-09-17"], [4.6, 10.0, "SELECTIVE", "Mainboard", "Veegaland Developers Ltd.", "2026-09-18"], [-2.8, -7.9, "AVOID", "SME", "Panchatv Bharat Ltd.", "2026-09-18"], [13.8, 0.0, "APPLY", "SME", "Raksan Transformers Ltd.", "2026-09-18"], [2.0, 0.2, "AVOID", "SME", "Om Galaxy Ltd.", "2026-09-18"], [7.8, 34.4, "SELECTIVE", "SME", "Maharaja & Speedex India Ltd.", "2026-09-18"], [5.0, 0.0, "SELECTIVE", "Mainboard", "Manika Plastech Ltd.", "2026-09-21"], [12.5, 0.0, "APPLY", "SME", "Century Business Media Ltd.", "2026-09-21"], [-0.2, -1.0, "AVOID", "SME", "Injecto Polymers Ltd.", "2026-09-21"], [3.2, -0.0, "SELECTIVE", "SME", "Quanto Agroworld Ltd.", "2026-09-22"], [2.8, -0.2, "AVOID", "SME", "Shakti Polytarp Ltd.", "2026-09-22"], [-8.2, 0.0, "AVOID", "SME", "Vama Wovenfab Ltd.", "2026-09-22"], [-0.6, -2.4, "AVOID", "Mainboard", "Hero Motors Ltd.", "2026-09-23"], [32.9, 29.0, "APPLY", "Mainboard", "Jindal Supreme (India) Ltd.", "2026-09-23"], [21.4, 47.2, "APPLY", "Mainboard", "SS Retail Ltd.", "2026-09-23"], [6.1, 3.9, "SELECTIVE", "SME", "Kheria Autocomp Ltd.", "2026-09-24"], [45.7, 90.0, "APPLY", "SME", "SpectraA Technology Solutions ", "2026-09-24"], [11.9, 0.8, "APPLY", "Mainboard", "National Stock Exchange of Ind", "2026-09-24"], [-3.9, 1.4, "AVOID", "SME", "Axiom Gas Engineering Ltd.", "2026-09-25"], [8.9, 6.1, "SELECTIVE", "SME", "FX Multitech Ltd.", "2026-09-28"], [0.4, 2.7, "AVOID", "SME", "Vivekanand Cotspin Ltd.", "2026-09-28"], [58.4, 90.0, "APPLY", "SME", "Robokidz Eduventures Ltd.", "2026-09-28"], [-3.6, 4.7, "AVOID", "Mainboard", "Varmora Granito Ltd.", "2026-09-29"], [4.4, 11.3, "AVOID", "SME", "Himalaya Nutravedics India Ltd", "2026-09-29"], [-3.1, 0.1, "AVOID", "SME", "Anand Seamless Ltd.", "2026-09-29"], [-8.6, 0.0, "AVOID", "Mainboard", "ArMee Infotech Ltd.", "2026-09-30"], [3.7, 8.1, "SELECTIVE", "Mainboard", "Swastika Infra Ltd.", "2026-09-30"], [-7.1, 0.1, "AVOID", "SME", "Coreintegra Consulting Service", "2026-09-30"], [-1.4, -1.9, "AVOID", "Mainboard", "Elevate Campuses Ltd.", "2026-09-30"], [3.0, 2.6, "AVOID", "SME", "Pooja Logistics Ltd.", "2026-09-30"], [-0.8, -0.5, "AVOID", "SME", "Liqvd Digital India Ltd.", "2026-09-30"], [36.7, 75.4, "APPLY", "Mainboard", "Adroit Industries (India) Ltd.", "2026-09-30"], [-2.0, 0.8, "AVOID", "SME", "S.K.Offset Ltd.", "2026-09-30"], [2.4, 2.3, "AVOID", "SME", "Unitec Fibres Ltd.", "2026-09-30"], [3.9, 12.3, "SELECTIVE", "Mainboard", "A-One Steels India Ltd.", "2026-10-01"], [45.5, 90.0, "APPLY", "SME", "Roopa Screen Ltd.", "2026-10-01"], [-3.4, -0.9, "AVOID", "SME", "Peshwa Wheat Ltd.", "2026-10-01"], [28.5, 61.8, "APPLY", "Mainboard", "Moneyview Ltd.", "2026-10-01"], [0.4, 0.0, "AVOID", "Mainboard", "Runwal Enterprises Ltd.", "2026-10-05"], [9.6, 2.2, "SELECTIVE", "Mainboard", "German Green Steel & Power Ltd", "2026-10-05"], [18.3, 65.4, "APPLY", "Mainboard", "Orient Cables (India) Ltd.", "2026-10-05"], [6.7, -11.5, "SELECTIVE", "Mainboard", "Acevector Ltd.", "2026-10-05"], [5.7, 18.4, "SELECTIVE", "SME", "Sai Urja Indo Ventures Ltd.", "2026-10-05"], [-1.1, -17.5, "AVOID", "SME", "Himalayan Solar Ltd.", "2026-10-05"], [1.9, -13.8, "AVOID", "SME", "Dudani Retail Ltd.", "2026-10-05"], [20.1, 0.0, "APPLY", "SME", "Bench Mark Infotech Services L", "2026-10-05"], [-4.4, -20.0, "AVOID", "SME", "Pind Hospitality Ltd.", "2026-10-06"], [7.8, 2.4, "SELECTIVE", "Mainboard", "Shah Investor's Home Ltd.", "2026-10-06"], [-1.8, 0.0, "AVOID", "SME", "Shivchem Agro Ltd.", "2026-10-06"], [24.8, 13.8, "APPLY", "Mainboard", "SRIT India Ltd.", "2026-10-06"], [8.4, 42.2, "SELECTIVE", "SME", "Acme Universal Safezone 9 Ltd.", "2026-10-06"], [13.5, 1.5, "APPLY", "SME", "Black Opal Consultants Ltd.", "2026-10-07"], [-2.5, 0.4, "AVOID", "SME", "Papadmalji Agro Foods Ltd.", "2026-10-07"], [1.2, 0.0, "AVOID", "SME", "Green Asia Impex Ltd.", "2026-10-07"], [67.7, 90.0, "APPLY", "SME", "Vans Electroengineerings Ltd.", "2026-10-07"], [-4.1, -2.3, "AVOID", "Mainboard", "Vishal Nirmiti Ltd.", "2026-10-08"], [24.5, 48.2, "APPLY", "SME", "EverestIMS Technologies Ltd.", "2026-10-08"], [-2.7, -0.6, "AVOID", "SME", "Dove Soft Ltd.", "2026-10-08"], [1.9, 10.8, "AVOID", "SME", "SJP Ultrasonics Ltd.", "2026-10-08"], [-5.1, 6.7, "AVOID", "Mainboard", "Nityas Gems & Jewellery Ltd.", "2026-10-08"], [-4.9, -5.9, "AVOID", "SME", "Eventions Ltd.", "2026-10-08"], [-0.9, 89.8, "AVOID", "SME", "Sollfege Smart Electronics Ltd", "2026-10-08"], [2.6, 13.2, "AVOID", "SME", "Shree TNB Polymers Ltd.", "2026-10-08"], [-1.5, 2.6, "AVOID", "SME", "Omara Ventures India Ltd.", "2026-10-08"], [-2.4, -9.4, "AVOID", "SME", "Paramount Syntex Ltd.", "2026-10-09"], [12.8, 12.8, "APPLY", "SME", "Acme India Industries Ltd.", "2026-10-09"], [9.5, -20.0, "SELECTIVE", "SME", "TNA Solutions Ltd.", "2026-10-09"], [-6.2, -2.4, "AVOID", "SME", "R.K.Fashion Accessories Ltd.", "2026-10-12"], [34.7, 23.6, "APPLY", "Mainboard", "HD Fire Protect Ltd.", "2026-10-21"], [4.9, -2.0, "SELECTIVE", "SME", "Vaibhav Vyapaar Ltd.", "2026-10-21"], [0.2, 5.5, "AVOID", "Mainboard", "Fusion CX Ltd.", "2026-10-22"], [4.9, 0.0, "SELECTIVE", "SME", "Ravita Engineering Services Lt", "2026-10-22"], [4.8, 7.9, "SELECTIVE", "Mainboard", "Sahajanand Medical Technologie", "2026-10-23"], [15.7, 0.0, "APPLY", "Mainboard", "Bonfiglioli Transmissions Ltd.", "2026-10-23"], [12.4, 0.0, "APPLY", "SME", "Shellz India Ltd.", "2026-10-23"], [4.8, 5.5, "SELECTIVE", "Mainboard", "Zetwerk Manufacturing Business", "2026-10-23"], [32.1, 65.7, "APPLY", "Mainboard", "Tonbo Imaging India Ltd.", "2026-10-23"], [-3.9, 3.9, "AVOID", "Mainboard", "Paras Healthcare Ltd.", "2026-10-28"], [12.4, 21.4, "APPLY", "Mainboard", "Jio Platforms Ltd.", "2026-10-28"], [8.4, -20.0, "SELECTIVE", "SME", "Core4 Engineers Ltd.", "2026-10-30"], [3.1, 0.6, "SELECTIVE", "Mainboard", "EAAA India Alternatives Ltd.", "2026-11-02"], [4.7, 7.6, "SELECTIVE", "Mainboard", "SFC Environmental Technologies", "2026-11-03"], [39.1, 65.3, "APPLY", "Mainboard", "BLS Polymers Ltd.", "2026-11-03"], [-6.0, 0.0, "AVOID", "SME", "Wiscon Industries Ltd.", "2026-11-03"], [-9.0, 0.0, "AVOID", "SME", "Ajwa Projects Ltd.", "2026-11-04"], [1.8, 5.6, "AVOID", "Mainboard", "M.K.Sons Fine Jewels Ltd.", "2026-11-04"], [11.6, 12.5, "APPLY", "SME", "Carver Roboweld Ltd.", "2026-11-04"], [6.7, 11.0, "SELECTIVE", "Mainboard", "Bombay Coated & Special Steels", "2026-11-05"], [76.9, 90.0, "APPLY", "SME", "Maxwell Engineering Solutions ", "2026-11-06"], [2.9, 0.9, "AVOID", "SME", "Vectras Enprocon Ltd.", "2026-11-06"], [45.6, 33.3, "APPLY", "SME", "HGS (India) Ltd.", "2026-11-06"], [8.3, 19.2, "SELECTIVE", "SME", "Johnsoncab Electricals Ltd.", "2026-11-06"], [-7.5, 0.0, "AVOID", "SME", "Vedant Poly Fabs Ltd.", "2026-11-09"], [-4.0, -20.0, "AVOID", "SME", "Antala Industries Ltd.", "2026-11-11"], [3.1, 2.2, "SELECTIVE", "Mainboard", "Crystal Crop Protection Ltd.", "2026-11-26"], [35.2, -0.8, "APPLY", "SME", "Watrana Rentals Ltd.", "2026-11-27"], [0.9, -1.5, "AVOID", "Mainboard", "Mahanadi Coalfields Ltd.", "2026-11-27"], [-12.1, -0.7, "AVOID", "SME", "Shree Siddhivinayak Greentech ", "2026-12-02"], [-3.3, 0.5, "AVOID", "Mainboard", "Foodlink F&B Holdings (India) ", "2026-12-03"], [-9.8, 0.9, "AVOID", "SME", "Airpro Technology India Ltd.", "2026-12-04"], [3.3, 11.1, "SELECTIVE", "SME", "A J Packaging Ltd.", "2026-12-08"], [38.2, 0.0, "APPLY", "Mainboard", "Matangi Rubber Ltd.", "2026-12-08"], [34.9, 18.5, "APPLY", "Mainboard", "Monomark Engineering (India) L", "2026-12-09"], [-4.6, 1.0, "AVOID", "Mainboard", "Swara Baby Products Ltd.", "2026-12-09"], [25.4, 43.8, "APPLY", "Mainboard", "Encube Ethicals Ltd.", "2026-12-10"], [3.9, 6.7, "SELECTIVE", "SME", "Vishwas Refoils & Consumer Ltd", "2026-12-10"], [2.7, 1.7, "AVOID", "Mainboard", "Integris Medtech Ltd.", "2026-12-11"], [-0.1, 3.3, "AVOID", "Mainboard", "Sonaselection India", "2026-12-11"], [-4.8, -0.6, "AVOID", "Mainboard", "Travelstack Tech Ltd.", "2026-12-11"], [2.9, 9.0, "AVOID", "Mainboard", "TMC Transformers (India) Ltd.", "2026-12-11"], [1.4, 0.0, "AVOID", "SME", "Shree Balajee Tapes & Packagin", "2026-12-11"], [6.3, 14.2, "SELECTIVE", "SME", "Shreyas Fabtech Ltd.", "2026-12-14"], [2.0, 0.0, "AVOID", "Mainboard", "Gujarat Victory Forgings Ltd.", "2026-12-14"], [-4.5, 0.0, "AVOID", "SME", "Yogiraj Powertech Ltd.", "2026-12-14"], [3.6, -4.5, "SELECTIVE", "SME", "Cloud Interiors Ltd.", "2026-12-14"], [-3.4, 2.2, "AVOID", "Mainboard", "Milestone Gears Ltd.", "2026-12-15"], [6.6, 7.1, "SELECTIVE", "SME", "Mother Agri Food Ltd.", "2026-12-15"], [11.5, 12.5, "APPLY", "Mainboard", "Mehta Hitech Industries Ltd.", "2026-12-15"], [1.2, -7.4, "AVOID", "Mainboard", "Veritas Finance Ltd.", "2026-12-16"], [2.8, -0.1, "AVOID", "Mainboard", "InCred Holdings Ltd.", "2026-12-16"], [-3.1, -0.1, "AVOID", "SME", "Aditya Creative Ornaments Ltd.", "2026-12-16"], [16.2, 25.6, "APPLY", "Mainboard", "Lalbaba Engineering Ltd.", "2026-12-17"], [3.1, -0.6, "SELECTIVE", "Mainboard", "Social Worth Technologies Ltd.", "2026-12-17"], [-6.2, -20.0, "AVOID", "SME", "Govindah Nutrition Ltd.", "2026-12-18"], [-0.0, 3.9, "AVOID", "Mainboard", "Oravel Stays Ltd.", "2026-12-18"], [40.1, 30.7, "APPLY", "Mainboard", "Atomberg Technologies Ltd.", "2026-12-18"], [-7.7, -7.2, "AVOID", "SME", "Dasra Healthcare Ltd.", "2026-12-22"], [-3.5, -20.0, "AVOID", "SME", "Meta Tech Ventures Ltd.", "2026-12-22"], [-5.5, 0.1, "AVOID", "SME", "Paptech Corp Ltd.", "2026-12-22"], [5.0, 0.0, "SELECTIVE", "SME", "Alps Digital Devices Ltd.", "2026-12-22"], [1.7, -1.4, "AVOID", "Mainboard", "Sillverton Industries Ltd.", "2026-12-23"], [2.2, 1.8, "AVOID", "Mainboard", "Svatantra Microfin Ltd.", "2026-12-23"]]}};
+
+const fmtSigned = (v, d = 2) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) ? "—" : `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(d)}%`;
+const fmtNum = (v, d = 2) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(d);
+const fmtINR = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : "₹" + Math.round(Number(v)).toLocaleString("en-IN");
+const sigClass = s => s === "APPLY" ? "sig-apply" : (s === "SELECTIVE" ? "sig-selective" : "sig-avoid");
+const sigColor = s => s === "APPLY" ? "var(--success)" : (s === "SELECTIVE" ? "var(--warning)" : "var(--error)");
+const sigOrder = s => s === "APPLY" ? 0 : (s === "SELECTIVE" ? 1 : 2);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let currentFilter = "all";
+let currentLiveView = "table";
+let lastSortedLive = [];
+
+function getFilteredLive() {
+  let rows = [...(DATA.live || [])];
+  if (currentFilter === "today") rows = rows.filter(r => r.closing_today === "Yes");
+  else if (currentFilter === "Mainboard" || currentFilter === "SME") rows = rows.filter(r => r.category === currentFilter);
+  const sortBy = document.getElementById("sortLive")?.value || "signal";
+  rows.sort((a, b) => {
+    if (sortBy === "gain_desc") return (b.pred_listing_gain_pct ?? -999) - (a.pred_listing_gain_pct ?? -999);
+    if (sortBy === "prob_desc") return (b.prob_positive_pct ?? -1) - (a.prob_positive_pct ?? -1);
+    if (sortBy === "ev_desc") return (b.ev_per_lot_inr ?? -9e9) - (a.ev_per_lot_inr ?? -9e9);
+    if (sortBy === "sub_desc") return (b.live_sub_total_x ?? -1) - (a.live_sub_total_x ?? -1);
+    if (sortBy === "close_asc") return String(a.close_date).localeCompare(String(b.close_date)) || ((b.pred_listing_gain_pct ?? -999) - (a.pred_listing_gain_pct ?? -999));
+    return (sigOrder(a.signal) - sigOrder(b.signal)) || ((b.pred_listing_gain_pct ?? -999) - (a.pred_listing_gain_pct ?? -999));
+  });
+  return rows;
+}
+
+function renderDriftBanner() {
+  const l15 = DATA.last_15 || [];
+  const el = document.getElementById("driftBanner");
+  if (!l15.length || !el) return;
+  const avgApe = l15.reduce((a, r) => a + r.price_ape_pct, 0) / l15.length;
+  const hits = l15.filter(r => r.check === "HIT" || r.check === "CLOSE").length;
+  const hitPct = hits / l15.length * 100;
+  let state, cls, dotClr, msg;
+  if (avgApe > 14 || hitPct < 55) {
+    state = "DRIFT ALERT"; cls = "sig-avoid"; dotClr = "var(--error)";
+    msg = "Rolling error elevated — trigger retrain.";
+  } else if (avgApe > 10 || hitPct < 70) {
+    state = "WATCH"; cls = "sig-selective"; dotClr = "var(--warning)";
+    msg = "Moderate regime shift detected — monitor closely.";
+  } else {
+    state = "MODEL HEALTHY"; cls = "sig-apply"; dotClr = "var(--success)";
+    msg = "Last 15 listings tracking tightly inside accuracy bounds.";
+  }
+  el.className = `rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border ${cls}`;
+  el.innerHTML = `
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="w-2 h-2 rounded-full pulse-dot" style="background:${dotClr}"></span>
+      <strong class="tracking-wide">${state}</strong>
+      <span class="opacity-90">· Last 15 MAPE: <strong>${avgApe.toFixed(1)}%</strong> · Hit/Close: <strong>${hits}/${l15.length} (${hitPct.toFixed(0)}%)</strong></span>
+    </div>
+    <button data-jump="last15" class="jump-btn font-semibold underline underline-offset-2">${msg} View →</button>
+  `;
+}
+
+function renderKpis(rows) {
+  const total = rows.length;
+  const closingToday = rows.filter(r => r.closing_today === "Yes").length;
+  const mainCnt = rows.filter(r => r.category === "Mainboard").length;
+  const smeCnt = rows.filter(r => r.category === "SME").length;
+  const applyCnt = rows.filter(r => r.signal === "APPLY").length;
+  const selCnt = rows.filter(r => r.signal === "SELECTIVE").length;
+  const avoidCnt = rows.filter(r => r.signal === "AVOID").length;
+  const pct = n => total ? `${Math.round(n / total * 100)}%` : "0%";
+  const avgGain = total ? rows.reduce((a, r) => a + Number(r.pred_listing_gain_pct || 0), 0) / total : null;
+
+  const filterLabel = currentFilter === "all" ? "All Open IPOs" : (currentFilter === "today" ? "Closing Today" : `${currentFilter} IPOs`);
+  const splitText = (currentFilter === "Mainboard" || currentFilter === "SME")
+    ? `${closingToday} Closing · ${total - closingToday} Later`
+    : `${mainCnt} Main · ${smeCnt} SME`;
+
+  const w5 = currentFilter === "Mainboard" ? `${DATA.model.by_cat?.Mainboard?.within_5pct_lp ?? 35.5}%` : (currentFilter === "SME" ? `${DATA.model.by_cat?.SME?.within_5pct_lp ?? 36.7}%` : `${DATA.model.metrics?.within_5pct_lp ?? 37.8}%`);
+  const w10 = currentFilter === "Mainboard" ? `${DATA.model.by_cat?.Mainboard?.within_10pct_lp ?? 69.2}%` : (currentFilter === "SME" ? `${DATA.model.by_cat?.SME?.within_10pct_lp ?? 64.0}%` : `${DATA.model.metrics?.within_10pct_lp ?? 64.6}%`);
+
+  // Distribution micro-bar
+  const bar = document.getElementById("kpiDistBar");
+  if (bar && total > 0) {
+    bar.innerHTML = `
+      <span>Split:</span>
+      <div class="w-32 h-2 rounded-full overflow-hidden flex bg-[var(--content)] border border-[var(--border)]">
+        <div style="width:${applyCnt/total*100}%; background:var(--success)"></div>
+        <div style="width:${selCnt/total*100}%; background:var(--warning)"></div>
+        <div style="width:${avoidCnt/total*100}%; background:var(--error)"></div>
+      </div>
+      <span class="tabular">${applyCnt}/${selCnt}/${avoidCnt} = ${total}</span>
+    `;
+  } else if (bar) {
+    bar.innerHTML = "";
+  }
+
+  const kpis = [
+    [filterLabel, total, "var(--foreground)", splitText],
+    ["APPLY", applyCnt, "var(--success)", `${pct(applyCnt)} of shown`],
+    ["SELECTIVE", selCnt, "var(--warning)", `${pct(selCnt)} of shown`],
+    ["AVOID", avoidCnt, "var(--error)", `${pct(avoidCnt)} of shown`],
+    ["Avg Pred. Gain", avgGain !== null ? fmtSigned(avgGain, 2) : "—", avgGain !== null && avgGain >= 0 ? "var(--success)" : "var(--error)", `${applyCnt}+${selCnt}+${avoidCnt} = ${total}`],
+    ["6m Hit ±5 / ±10", `${w5} / ${w10}`, "var(--link)", `R² +${DATA.model.metrics.r2.toFixed(3)}`],
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis.map(([lbl, val, clr, sub]) => `
+    <div class="card-surface rounded-2xl p-3.5 relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-0.5" style="background:${clr}; opacity:0.7"></div>
+      <div class="text-xs text-[var(--muted-foreground)]">${lbl}</div>
+      <div class="text-xl sm:text-2xl font-bold tabular mt-1" style="color:${clr}">${val}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+    </div>
+  `).join("");
+}
+
+function initHeader() {
+  document.getElementById("hdrVersion").textContent = (DATA.model.version || "v4").split("-")[0];
+  document.getElementById("subtitle").textContent =
+    `${DATA.run_timestamp_ist} · ${DATA.model.trained_rows} IPOs trained (through ${DATA.model.trained_through_date})`;
+  document.getElementById("badgeLive").textContent = (DATA.live || []).length;
+  document.getElementById("badgeHist").textContent = (DATA.history || []).length;
+
+  const first = (DATA.live || [])[0] || {};
+  const chips = [];
+  if (first.nifty_20d_ret !== null && first.nifty_20d_ret !== undefined) {
+    const up = Number(first.nifty_20d_ret) >= 0;
+    chips.push(`<span class="px-2.5 py-1 rounded-full card-surface inline-flex items-center gap-1.5 tabular"><span class="w-1.5 h-1.5 rounded-full" style="background:${up ? "var(--success)" : "var(--error)"}"></span>Nifty 20d <strong>${fmtSigned(first.nifty_20d_ret, 1)}</strong></span>`);
+  }
+  if (first.vix_level !== null && first.vix_level !== undefined) {
+    const calm = Number(first.vix_level) < 16;
+    chips.push(`<span class="px-2.5 py-1 rounded-full card-surface inline-flex items-center gap-1.5 tabular"><span class="w-1.5 h-1.5 rounded-full" style="background:${calm ? "var(--success)" : "var(--warning)"}"></span>VIX <strong>${fmtNum(first.vix_level, 1)}</strong></span>`);
+  }
+  document.getElementById("headerStats").innerHTML = chips.join("");
+  renderDriftBanner();
+}
+
+function renderLive() {
+  const rows = getFilteredLive();
+  lastSortedLive = rows;
+  renderKpis(rows);
+
+  const tbody = document.getElementById("liveTableBody");
+  const empty = document.getElementById("liveEmpty");
+  const cardsWrap = document.getElementById("liveCardsWrap");
+
+  if (!rows.length) {
+    tbody.innerHTML = "";
+    empty.classList.remove("hidden");
+    cardsWrap.innerHTML = `<div class="col-span-full card-surface rounded-2xl py-10 text-center text-sm text-[var(--muted-foreground)]">No IPOs match this filter.</div>`;
+    return;
+  }
+  empty.classList.add("hidden");
+
+  tbody.innerHTML = rows.map((r, idx) => {
+    const gainClr = Number(r.pred_listing_gain_pct) >= 10 ? "var(--success)" : (Number(r.pred_listing_gain_pct) >= 0 ? "var(--foreground)" : "var(--error)");
+    const todayChip = r.closing_today === "Yes" ? `<span class="px-1.5 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">Today</span>` : `<span class="text-xs text-[var(--muted-foreground)]">${esc(r.close_date)}</span>`;
+    const tierChip = r.anchor_tier1_pct !== null && r.anchor_tier1_pct !== undefined
+      ? `<span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">T1 ${fmtNum(r.anchor_tier1_pct, 0)}%</span>` : "";
+    const prob = Number(r.prob_positive_pct || 0);
+    const probClr = prob >= 60 ? "var(--success)" : (prob >= 45 ? "var(--warning)" : "var(--error)");
+    const w5p = Number(r.emp_within_5pct ?? 36);
+    const deltaHtml = (r.sub_delta_x !== null && r.sub_delta_x !== undefined && Math.abs(r.sub_delta_x) >= 0.01)
+      ? `<div class="text-xs font-medium" style="color:${r.sub_delta_x > 0 ? "var(--success)" : "var(--error)"}">${r.sub_delta_x > 0 ? "▲ +" : "▼ "}${fmtNum(r.sub_delta_x, 2)}x</div>` : "";
+    return `
+      <tr data-idx="${idx}" class="row-clickable transition">
+        <td class="py-3.5 px-3.5 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span></td>
+        <td class="py-3.5 px-3.5">
+          <div class="font-semibold text-[var(--foreground)] text-xs sm:text-sm">${esc(r.company_name)}</div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+            <span class="px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">${esc(r.category)}</span>
+            ${todayChip}
+            ${tierChip}
+          </div>
+        </td>
+        <td class="py-3.5 px-3 text-right tabular whitespace-nowrap">
+          <div class="font-semibold">₹${fmtNum(r.issue_price, 0)}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">₹${fmtNum(r.issue_size_cr, 0)} Cr</div>
+        </td>
+        <td class="py-3.5 px-3 text-right tabular whitespace-nowrap">
+          <div class="font-semibold">${r.live_sub_total_x !== null && r.live_sub_total_x !== "" ? fmtNum(r.live_sub_total_x, 2) + "x" : "—"}</div>
+          ${deltaHtml}
+        </td>
+        <td class="py-3.5 px-3 text-right tabular whitespace-nowrap">
+          <div class="font-bold text-sm" style="color:${gainClr}">₹${fmtNum(r.pred_listing_price, 2)}</div>
+          <div class="text-xs font-semibold" style="color:${gainClr}">${fmtSigned(r.pred_listing_gain_pct, 2)}</div>
+        </td>
+        <td class="py-3.5 px-3 whitespace-nowrap tabular">
+          <div class="font-medium">${esc(r.range_pm5_price || r.range_80_price)}</div>
+          <div class="flex items-center gap-1.5 mt-1">
+            <div class="w-16 h-1.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+              <div class="h-full rounded-full" style="width:${Math.min(w5p, 100)}%; background:var(--link)"></div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">P(±5%): ${w5p}%</span>
+          </div>
+        </td>
+        <td class="py-3.5 px-3 text-right tabular whitespace-nowrap">
+          ${r.ev_per_lot_inr !== null && r.ev_per_lot_inr !== undefined ? `<div class="font-semibold" style="color:${r.ev_per_lot_inr >= 0 ? "var(--success)" : "var(--error)"}">${r.ev_per_lot_inr >= 0 ? "+" : ""}${fmtINR(r.ev_per_lot_inr)}</div><div class="text-xs text-[var(--muted-foreground)]">${fmtNum(r.est_allotment_pct, 0)}% allot</div>` : "—"}
+        </td>
+        <td class="py-3.5 px-3 whitespace-nowrap">
+          ${r.best_allot_cat ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${Number(r.best_allot_pct) >= 99.5 ? "sig-apply" : (Number(r.best_allot_pct) >= 50 ? "sig-selective" : "sig-avoid")}">${esc(r.best_allot_cat)}</span>` : "—"}
+        </td>
+        <td class="py-3.5 px-3.5 whitespace-nowrap">
+          <div class="flex items-center gap-2">
+            <div class="w-12 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${Math.min(Math.max(prob, 2), 100)}%; background:${probClr}"></div>
+            </div>
+            <span class="tabular font-semibold text-xs">${fmtNum(prob, 0)}%</span>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  // Cards view
+  cardsWrap.innerHTML = rows.map((r, idx) => {
+    const gainClr = Number(r.pred_listing_gain_pct) >= 10 ? "var(--success)" : (Number(r.pred_listing_gain_pct) >= 0 ? "var(--foreground)" : "var(--error)");
+    return `
+      <div data-idx="${idx}" class="card-surface card-hover rounded-2xl p-4 space-y-3 row-clickable">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm leading-tight">${esc(r.company_name)}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(r.category)} · Closes ${esc(r.close_date)} ${r.closing_today === "Yes" ? "· Today" : ""}</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${sigClass(r.signal)}">${esc(r.signal)}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5">
+          <div><div class="text-xs text-[var(--muted-foreground)]">Issue</div><div class="font-bold tabular">₹${fmtNum(r.issue_price, 0)}</div></div>
+          <div><div class="text-xs text-[var(--muted-foreground)]">Pred ₹</div><div class="font-bold tabular" style="color:${gainClr}">₹${fmtNum(r.pred_listing_price, 2)}</div></div>
+          <div><div class="text-xs text-[var(--muted-foreground)]">Gain</div><div class="font-bold tabular" style="color:${gainClr}">${fmtSigned(r.pred_listing_gain_pct, 1)}</div></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-[var(--muted-foreground)]">Sub: <strong class="text-[var(--foreground)] tabular">${fmtNum(r.live_sub_total_x, 2)}x</strong> · P(&gt;0%): <strong class="text-[var(--foreground)] tabular">${fmtNum(r.prob_positive_pct, 0)}%</strong></span>
+          <span class="font-semibold text-[var(--success)]">★ ${esc(r.best_allot_cat || "—")}</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] line-clamp-2">${esc(r.drivers)}</div>
+      </div>
+    `;
+  }).join("");
+
+  // Bind click to open drawer
+  document.querySelectorAll("[data-idx]").forEach(el => {
+    el.addEventListener("click", () => openDrawer(lastSortedLive[Number(el.dataset.idx)]));
+  });
+}
+
+function openDrawer(r) {
+  if (!r) return;
+  const gainClr = Number(r.pred_listing_gain_pct) >= 10 ? "var(--success)" : (Number(r.pred_listing_gain_pct) >= 0 ? "var(--foreground)" : "var(--error)");
+  const odds = r.allotment_odds || [];
+  const stClr = st => (st === "SURE-SHOT" || st === "HIGH") ? "var(--success)" : (st === "MODERATE" ? "var(--warning)" : "var(--error)");
+  const stCls = st => (st === "SURE-SHOT" || st === "HIGH") ? "sig-apply" : (st === "MODERATE" ? "sig-selective" : "sig-avoid");
+  document.getElementById("drawerContent").innerHTML = `
+    <div class="flex items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">${esc(r.category)} · ${r.model_used === "day2_fallback" ? "Day-2 model" : "Closing-day model"}</span>
+        </div>
+        <h3 class="text-lg font-bold mt-2 leading-tight">${esc(r.company_name)}</h3>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">Closes ${esc(r.close_date)} · Size ₹${fmtNum(r.issue_size_cr, 1)} Cr · Updated ${esc(r.latest_bid_time || "—")}</div>
+      </div>
+      <button id="closeDrawerBtn" class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:bg-[var(--border)] text-xs font-bold" aria-label="Close">✕</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5">
+        <div class="text-xs text-[var(--muted-foreground)]">Predicted Listing Price</div>
+        <div class="text-2xl font-bold tabular mt-0.5" style="color:${gainClr}">₹${fmtNum(r.pred_listing_price, 2)}</div>
+        <div class="text-xs font-semibold tabular mt-0.5" style="color:${gainClr}">${fmtSigned(r.pred_listing_gain_pct, 2)} vs ₹${fmtNum(r.issue_price, 0)} issue</div>
+      </div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3.5">
+        <div class="text-xs text-[var(--muted-foreground)]">±5% Target Band</div>
+        <div class="text-sm font-bold tabular mt-1">${esc(r.range_pm5_price || "—")}</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">P(±5%): <strong>${r.emp_within_5pct ?? 36}%</strong> · IQR: ${esc(r.range_80_gain_pct)}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-2 text-center text-xs">
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2"><div class="text-[var(--muted-foreground)]">Total</div><div class="font-bold tabular mt-0.5">${fmtNum(r.live_sub_total_x, 2)}x</div></div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2"><div class="text-[var(--muted-foreground)]">QIB</div><div class="font-bold tabular mt-0.5">${fmtNum(r.live_qib_x, 2)}x</div></div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2"><div class="text-[var(--muted-foreground)]">NII</div><div class="font-bold tabular mt-0.5">${fmtNum(r.live_nii_x, 2)}x</div></div>
+      <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg p-2"><div class="text-[var(--muted-foreground)]">Retail</div><div class="font-bold tabular mt-0.5">${fmtNum(r.live_retail_x, 2)}x</div></div>
+    </div>
+
+    <div class="space-y-2.5">
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Allotment Odds · Best: ${esc(r.best_allot_cat || "—")}</div>
+      ${odds.map(o => `
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">${esc(o.category)} <span class="ml-1 px-1.5 py-0.5 rounded-full font-semibold ${stCls(o.status)}">${esc(o.status)}</span></span>
+            <strong class="tabular" style="color:${stClr(o.status)}">${fmtNum(o.prob_pct, 1)}%</strong>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden">
+            <div class="h-full rounded-full" style="width:${Math.min(Math.max(o.prob_pct, 1), 100)}%; background:${stClr(o.status)}"></div>
+          </div>
+          <div class="flex flex-wrap justify-between text-[var(--muted-foreground)]">
+            <span>Min: ${fmtINR(o.min_capital_inr)} · Lot: ${fmtINR(o.allotted_value_inr)}</span>
+            <span>EV: <strong style="color:${(o.ev_inr ?? 0) >= 0 ? "var(--success)" : "var(--error)"}">${(o.ev_inr ?? 0) >= 0 ? "+" : ""}${fmtINR(o.ev_inr)}</strong></span>
+          </div>
+          <div class="text-[var(--muted-foreground)] opacity-85">${esc(o.rule_note)}</div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="space-y-1.5 text-xs">
+      <div class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Key Model Drivers (No GMP)</div>
+      <p class="text-[var(--muted-foreground)] bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 leading-relaxed">${esc(r.drivers)}</p>
+    </div>
+
+    <a href="${esc(r.investorgain_url)}" target="_blank" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">
+      Open Live Page on InvestorGain ↗
+    </a>
+  `;
+  document.getElementById("detailDrawer").classList.remove("hidden");
+  document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+}
+function closeDrawer() { document.getElementById("detailDrawer").classList.add("hidden"); }
+document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+function renderAllotment() {
+  const rows = getFilteredLive();
+  const wrap = document.getElementById("allotmentCards");
+  if (!wrap) return;
+  if (!rows.length) {
+    wrap.innerHTML = `<div class="col-span-full card-surface rounded-2xl py-10 text-center text-sm text-[var(--muted-foreground)]">No running IPOs match this filter.</div>`;
+    return;
+  }
+  const stCls = st => (st === "SURE-SHOT" || st === "HIGH") ? "sig-apply" : (st === "MODERATE" ? "sig-selective" : "sig-avoid");
+  const stClr = st => (st === "SURE-SHOT" || st === "HIGH") ? "var(--success)" : (st === "MODERATE" ? "var(--warning)" : "var(--error)");
+  wrap.innerHTML = rows.map(r => `
+    <div class="card-surface rounded-2xl p-5 space-y-3.5">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="${esc(r.investorgain_url)}" target="_blank" class="font-bold text-sm hover:text-[var(--link)] hover:underline">${esc(r.company_name)}</a>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-[var(--muted-foreground)]">
+            <span>${esc(r.category)}</span>·<span>Issue ${fmtINR(r.issue_price)}</span>·<span>Pred ₹${fmtNum(r.pred_listing_price, 2)} (${fmtSigned(r.pred_listing_gain_pct, 1)})</span>
+          </div>
+        </div>
+        <div class="px-2.5 py-1 rounded-lg sig-apply text-xs font-bold">★ ${esc(r.best_allot_cat || "—")}</div>
+      </div>
+      <div class="space-y-3">
+        ${(r.allotment_odds || []).map(o => `
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold">${esc(o.category)}</span>
+                <span class="px-1.5 py-0.5 rounded-full font-semibold ${stCls(o.status)}">${esc(o.status)}</span>
+              </div>
+              <div class="tabular">
+                <strong style="color:${stClr(o.status)}">${fmtNum(o.prob_pct, 1)}%</strong>
+                <span class="text-[var(--muted-foreground)]"> · ${fmtNum(o.share_sub_x, 2)}x${Math.abs(o.eff_app_sub_x - o.share_sub_x) > 0.05 ? ` (≈${fmtNum(o.eff_app_sub_x, 2)}x app)` : ""}</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${Math.min(Math.max(o.prob_pct, 1), 100)}%; background:${stClr(o.status)}"></div>
+            </div>
+            <div class="flex flex-wrap justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>Min: <strong class="text-[var(--foreground)]">${fmtINR(o.min_capital_inr)}</strong> · Lot: ${fmtINR(o.allotted_value_inr)}</span>
+              <span>EV: <strong style="color:${(o.ev_inr ?? 0) >= 0 ? "var(--success)" : "var(--error)"}">${(o.ev_inr ?? 0) >= 0 ? "+" : ""}${fmtINR(o.ev_inr)}</strong></span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] opacity-85">${esc(o.rule_note)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function errorBarHtml(actualG, predG, apePct) {
+  const diff = predG - actualG; // positive = over-predicted
+  const mag = Math.min(Math.abs(diff) / 20 * 50, 50);
+  const clr = apePct <= 5 ? "var(--success)" : (apePct <= 10 ? "var(--warning)" : "var(--error)");
+  const left = diff >= 0 ? 50 : 50 - mag;
+  return `
+    <div class="flex items-center gap-2">
+      <div class="relative w-24 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden shrink-0">
+        <div class="absolute top-0 bottom-0 left-1/2 w-px bg-[var(--muted-foreground)] opacity-60"></div>
+        <div class="absolute top-0 bottom-0 rounded-full" style="left:${left.toFixed(1)}%; width:${mag.toFixed(1)}%; background:${clr}"></div>
+      </div>
+      <span class="tabular text-xs text-[var(--muted-foreground)] whitespace-nowrap">${fmtNum(apePct, 1)}%</span>
+    </div>
+  `;
+}
+
+function renderLast15() {
+  let rows = [...(DATA.last_15 || [])];
+  if (currentFilter === "Mainboard" || currentFilter === "SME") rows = rows.filter(r => r.category === currentFilter);
+  const checkCls = c => c === "HIT" ? "sig-apply" : (c === "CLOSE" ? "sig-selective" : "sig-avoid");
+  const checkLbl = c => c === "HIT" ? "✓ HIT" : (c === "CLOSE" ? "≈ CLOSE" : "✗ MISS");
+  if (!rows.length) {
+    document.getElementById("last15PreviewBody").innerHTML = `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">No listings match this filter.</td></tr>`;
+    document.getElementById("last15FullBody").innerHTML = `<tr><td colspan="10" class="py-6 text-center text-[var(--muted-foreground)]">No listings match this filter.</td></tr>`;
+    return;
+  }
+  const avgApe = rows.reduce((a, r) => a + r.price_ape_pct, 0) / rows.length;
+  const w5 = rows.filter(r => r.price_ape_pct <= 5).length;
+  const w10 = rows.filter(r => r.price_ape_pct <= 10).length;
+  const hits = rows.filter(r => r.check === "HIT" || r.check === "CLOSE").length;
+  const applyRows = rows.filter(r => r.signal === "APPLY");
+  const applyAvg = applyRows.length ? applyRows.reduce((a, r) => a + r.actual_gain_pct, 0) / applyRows.length : null;
+
+  document.getElementById("last15PreviewStats").textContent =
+    `${rows.length} recent · MAPE ${avgApe.toFixed(1)}% · ${w5}/${rows.length} within ±5% · ${w10}/${rows.length} within ±10% · ${hits}/${rows.length} Hit/Close`;
+
+  document.getElementById("last15Summary").innerHTML = [
+    ["Avg Price Error", `${avgApe.toFixed(2)}%`, "Mean abs % error", "var(--link)"],
+    ["Within ±5% / ±10%", `${w5} / ${w10}`, `Out of ${rows.length} recent`, "var(--primary)"],
+    ["Hit or Close", `${hits} / ${rows.length}`, `${(hits/rows.length*100).toFixed(0)}% accuracy`, "var(--success)"],
+    ["APPLY Avg Actual", applyAvg !== null ? fmtSigned(applyAvg, 1) : "—", `${applyRows.length} APPLY calls`, "var(--success)"],
+  ].map(([k, v, sub, clr]) => `
+    <div class="card-surface rounded-2xl p-4 relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-0.5" style="background:${clr}; opacity:0.7"></div>
+      <div class="text-xs text-[var(--muted-foreground)]">${k}</div>
+      <div class="text-2xl font-bold tabular mt-1">${v}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${sub}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("last15PreviewBody").innerHTML = rows.map(r => `
+    <tr class="hover:bg-[var(--content)] transition">
+      <td class="py-2.5 px-3.5 whitespace-nowrap tabular text-[var(--muted-foreground)]">${esc(r.listing_date)}</td>
+      <td class="py-2.5 px-3 font-medium">${esc(r.company_name)} <span class="text-[var(--muted-foreground)] font-normal">· ${esc(r.category)}</span></td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span></td>
+      <td class="py-2.5 px-3 text-right tabular">₹${fmtNum(r.issue_price, 0)}</td>
+      <td class="py-2.5 px-3 text-right tabular">₹${fmtNum(r.pred_listing_price, 2)}</td>
+      <td class="py-2.5 px-3 text-right tabular font-bold">₹${fmtNum(r.actual_listing_price, 2)}</td>
+      <td class="py-2.5 px-3">${errorBarHtml(r.actual_gain_pct, r.pred_gain_pct, r.price_ape_pct)}</td>
+      <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full font-semibold ${checkCls(r.check)}">${checkLbl(r.check)}</span></td>
+    </tr>
+  `).join("");
+
+  document.getElementById("last15FullBody").innerHTML = rows.map(r => `
+    <tr class="hover:bg-[var(--content)] transition">
+      <td class="py-2.5 px-3.5 whitespace-nowrap tabular text-[var(--muted-foreground)]">${esc(r.listing_date)}</td>
+      <td class="py-2.5 px-3 font-medium">${esc(r.company_name)} <span class="text-[var(--muted-foreground)] font-normal">· ${esc(r.category)}</span></td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span></td>
+      <td class="py-2.5 px-3 text-right tabular">${r.final_sub_total_x !== null ? fmtNum(r.final_sub_total_x, 1) + "x" : "—"}</td>
+      <td class="py-2.5 px-3 text-right tabular">₹${fmtNum(r.issue_price, 0)}</td>
+      <td class="py-2.5 px-3 text-right tabular">₹${fmtNum(r.pred_listing_price, 2)}</td>
+      <td class="py-2.5 px-3 text-right tabular font-bold">₹${fmtNum(r.actual_listing_price, 2)}</td>
+      <td class="py-2.5 px-3 text-right tabular whitespace-nowrap">${fmtSigned(r.pred_gain_pct, 1)} / <strong>${fmtSigned(r.actual_gain_pct, 1)}</strong></td>
+      <td class="py-2.5 px-3">${errorBarHtml(r.actual_gain_pct, r.pred_gain_pct, r.price_ape_pct)}</td>
+      <td class="py-2.5 px-3.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full font-semibold ${checkCls(r.check)}">${checkLbl(r.check)}</span></td>
+    </tr>
+  `).join("");
+}
+
+function renderHistory() {
+  const q = (document.getElementById("histSearch")?.value || "").toLowerCase();
+  const hist = [...(DATA.history || [])].reverse().filter(r => !q || String(r.company_name).toLowerCase().includes(q));
+  const tbody = document.getElementById("historyTableBody");
+  if (!hist.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-[var(--muted-foreground)]">No logged snapshots match.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = hist.map(r => `
+    <tr class="hover:bg-[var(--content)]">
+      <td class="py-2.5 px-3.5 whitespace-nowrap tabular text-[var(--muted-foreground)]">${esc(r.run_timestamp_ist)}</td>
+      <td class="py-2.5 px-3 font-medium">${esc(r.company_name)} <span class="text-[var(--muted-foreground)] font-normal">· ${esc(r.category)}</span></td>
+      <td class="py-2.5 px-3 whitespace-nowrap tabular">${esc(r.close_date)}</td>
+      <td class="py-2.5 px-3 text-right tabular">${fmtNum(r.live_sub_total_x, 2)}x</td>
+      <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${sigClass(r.signal)}">${esc(r.signal)}</span></td>
+      <td class="py-2.5 px-3 text-right tabular font-semibold">${fmtSigned(r.pred_listing_gain_pct, 2)}</td>
+      <td class="py-2.5 px-3 text-right tabular">₹${fmtNum(r.pred_listing_price, 2)}</td>
+      <td class="py-2.5 px-3 text-right tabular">${fmtNum(r.prob_positive_pct, 0)}%</td>
+      <td class="py-2.5 px-3.5 text-[var(--muted-foreground)]">${r.model_used === "day2_fallback" ? "Day-2" : "Closing"}</td>
+    </tr>
+  `).join("");
+}
+
+function renderResearchHeader() {
+  const m = DATA.model;
+  const span = m.dataset_span || {};
+  const met = m.metrics;
+  const btA = m.bt.APPLY || {};
+  document.getElementById("paperVersionBadge").textContent = m.version || "v4";
+  document.getElementById("paperMetaLine").textContent =
+    `${span.total || m.trained_rows} Indian IPOs (${span.mainboard || "—"} Mainboard · ${span.sme || "—"} SME) · ${span.min_date || "2025-01-01"} to ${span.max_date || m.trained_through_date} · Last updated ${DATA.run_timestamp_ist}`;
+  document.getElementById("paperAbstract").innerHTML =
+    `This system estimates an Indian IPO's <strong>listing price</strong> purely from subscription demand, anchor quality, issue structure, RHP fundamentals, and causal secondary-market macro context — <strong>strictly excluding GMP</strong>. Across <strong>${m.holdout_split.count} unseen IPOs</strong> (${m.holdout_split.min_date} → ${m.holdout_split.max_date}) evaluated via expanding-window monthly walk-forward testing, it achieves <strong>R² = +${met.r2.toFixed(3)}</strong>, <strong>Spearman = +${met.spearman.toFixed(3)}</strong>, <strong>${met.lp_mape_pct.toFixed(2)}% mean price error</strong>, and <strong>P(gain&gt;0%) AUC = ${m.clf.auc_pos.toFixed(3)}</strong>. Its <strong>APPLY</strong> calls averaged <strong>${fmtSigned(btA.avg_actual_gain_pct, 1)}</strong> with an <strong>${btA.win_rate_pos_pct ?? "—"}% win rate</strong>.`;
+  document.getElementById("paperKpis").innerHTML = [
+    ["Trained IPOs", span.total || m.trained_rows, `${span.mainboard} M · ${span.sme} S`],
+    ["Walk-Forward", m.holdout_split.count, "Unseen IPOs"],
+    ["R² / Spearman", `+${met.r2.toFixed(2)} / +${met.spearman.toFixed(2)}`, "Out-of-sample"],
+    ["Price MAPE", `${met.lp_mape_pct.toFixed(2)}%`, `±5%: ${met.within_5pct_lp ?? "—"}% · ±10%: ${met.within_10pct_lp ?? "—"}%`],
+    ["P(>0%) AUC", m.clf.auc_pos.toFixed(3), `P(≥10%): ${m.clf.auc_ge_10.toFixed(3)}`],
+    ["APPLY Avg", btA.avg_actual_gain_pct !== undefined ? fmtSigned(btA.avg_actual_gain_pct, 1) : "—", `${btA.win_rate_pos_pct ?? "—"}% positive`],
+  ].map(([k, v, sub]) => `<div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3"><div class="text-xs text-[var(--muted-foreground)]">${k}</div><div class="text-base font-bold tabular mt-0.5">${v}</div><div class="text-xs text-[var(--muted-foreground)]">${sub}</div></div>`).join("");
+
+  document.getElementById("hoTableTitle").textContent = `Full Walk-Forward Ledger (${m.holdout_split.count} Unseen IPOs)`;
+  document.getElementById("monthlyBtBody").innerHTML = (m.monthly_bt || []).map(x => `
+    <tr class="hover:bg-[var(--content)]">
+      <td class="py-2.5 px-3.5 font-semibold tabular">${esc(x.month)}</td>
+      <td class="py-2.5 px-3 text-right tabular">${x.count}</td>
+      <td class="py-2.5 px-3 text-right tabular">${fmtSigned(x.avg_pred, 1)}</td>
+      <td class="py-2.5 px-3 text-right tabular font-semibold">${fmtSigned(x.avg_actual, 1)}</td>
+      <td class="py-2.5 px-3 text-right tabular">${x.mape.toFixed(2)}%</td>
+      <td class="py-2.5 px-3 text-right tabular">${x.w10.toFixed(1)}%</td>
+      <td class="py-2.5 px-3.5">
+        <div class="flex items-center gap-2">
+          <div class="w-20 h-2 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+            <div class="h-full rounded-full" style="width:${Math.min(x.dir_acc, 100)}%; background:${x.dir_acc >= 70 ? "var(--success)" : (x.dir_acc >= 55 ? "var(--warning)" : "var(--error)")}"></div>
+          </div>
+          <span class="tabular font-medium">${x.dir_acc.toFixed(1)}%</span>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function renderBacktest() {
+  renderResearchHeader();
+  const m = DATA.model;
+  document.getElementById("holdoutCaption").textContent = `n=${m.holdout_split.count} (${m.holdout_split.min_date} → ${m.holdout_split.max_date})`;
+  const pts = m.holdout_points || [];
+  const W = 520, H = 300, P = 42;
+  const xMin = -25, xMax = 85, yMin = -35, yMax = 105;
+  const sx = x => P + (Math.max(xMin, Math.min(xMax, x)) - xMin) / (xMax - xMin) * (W - 2 * P);
+  const sy = y => (H - P) - (Math.max(yMin, Math.min(yMax, y)) - yMin) / (yMax - yMin) * (H - 2 * P);
+  const ticksX = [-20, 0, 20, 40, 60, 80];
+  const ticksY = [-20, 0, 20, 40, 60, 80, 100];
+
+  document.getElementById("scatterWrap").innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Predicted vs Actual Listing Gain">
+      ${ticksY.map(t => `<line x1="${P}" y1="${sy(t)}" x2="${W-P}" y2="${sy(t)}" stroke="var(--border)" stroke-width="1" opacity="${t===0?0.9:0.45}"/><text x="${P-6}" y="${sy(t)+4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${t}%</text>`).join("")}
+      ${ticksX.map(t => `<line x1="${sx(t)}" y1="${P}" x2="${sx(t)}" y2="${H-P}" stroke="var(--border)" stroke-width="1" opacity="${t===0?0.9:0.35}"/><text x="${sx(t)}" y="${H-P+16}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${t}%</text>`).join("")}
+      <line x1="${sx(xMin)}" y1="${sy(xMin)}" x2="${sx(xMax)}" y2="${sy(xMax)}" stroke="var(--muted-foreground)" stroke-dasharray="4,4" stroke-width="1.3" opacity="0.7"/>
+      ${pts.map((p, i) => `<circle class="pt-dot" data-pi="${i}" cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="4.5" fill="${sigColor(p[2])}" opacity="0.82" style="cursor:pointer; transition: r 120ms;"/>`).join("")}
+      <text x="${W/2}" y="${H-4}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Predicted Listing Gain %</text>
+      <text x="12" y="${H/2}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" transform="rotate(-90 12 ${H/2})">Actual %</text>
+    </svg>
+  `;
+  const tip = document.getElementById("scatterTip");
+  document.querySelectorAll(".pt-dot").forEach(dot => {
+    dot.addEventListener("mouseenter", e => {
+      const p = pts[Number(dot.dataset.pi)];
+      dot.setAttribute("r", "7");
+      tip.innerHTML = `<div class="font-bold">${esc(p[4])}</div><div class="text-[var(--muted-foreground)]">${esc(p[3])} · ${esc(p[5])}</div><div class="mt-1 tabular">Pred: <strong>${fmtSigned(p[0],1)}</strong> · Actual: <strong>${fmtSigned(p[1],1)}</strong></div>`;
+      tip.classList.remove("hidden");
+    });
+    dot.addEventListener("mousemove", e => {
+      tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 220) + "px";
+      tip.style.top = (e.clientY - 62) + "px";
+    });
+    dot.addEventListener("mouseleave", () => { dot.setAttribute("r", "4.5"); tip.classList.add("hidden"); });
+  });
+
+  const bt = m.bt;
+  const maxAbs = 38;
+  document.getElementById("btBars").innerHTML = [
+    ["APPLY", bt.APPLY, "var(--success)"],
+    ["SELECTIVE", bt.SELECTIVE, "var(--warning)"],
+    ["ALL IPOs", bt.ALL, "var(--link)"],
+    ["AVOID", bt.AVOID, "var(--error)"],
+  ].map(([lbl, s, clr]) => {
+    const g = s?.avg_actual_gain_pct ?? 0;
+    const w = Math.min(Math.abs(g) / maxAbs * 100, 100);
+    return `
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold">${lbl} <span class="font-normal text-[var(--muted-foreground)]">(n=${s?.count ?? 0} · ${s?.win_rate_pos_pct ?? 0}% pos · ${s?.pct_ge_10_gain ?? 0}% ≥10%)</span></span>
+          <span class="font-bold tabular" style="color:${clr}">${fmtSigned(g, 2)} avg</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+          <div class="h-full rounded-full" style="width:${w.toFixed(1)}%; background:${clr}"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("catMetrics").innerHTML = [
+    ["Mainboard", `R² +${m.by_cat.Mainboard.r2.toFixed(3)}`, `MAE ${m.by_cat.Mainboard.mae_gain_pct}% · Dir ${m.by_cat.Mainboard.dir_acc_pct}%`],
+    ["SME", `R² +${m.by_cat.SME.r2.toFixed(3)}`, `MAE ${m.by_cat.SME.mae_gain_pct}% · Dir ${m.by_cat.SME.dir_acc_pct}%`],
+    ["P(≥10%) AUC", `${m.clf.auc_ge_10.toFixed(3)}`, `P(>0%) AUC ${m.clf.auc_pos.toFixed(3)}`],
+  ].map(([k, v, sub]) => `<div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3"><div class="text-[var(--muted-foreground)]">${k}</div><div class="font-bold text-sm tabular mt-0.5">${v}</div><div class="text-[var(--muted-foreground)]">${sub}</div></div>`).join("");
+
+  renderHoldoutTable();
+}
+
+function renderHoldoutTable() {
+  const q = (document.getElementById("hoSearch").value || "").toLowerCase();
+  const pts = [...(DATA.model.holdout_points || [])].reverse().filter(p => !q || String(p[4]).toLowerCase().includes(q));
+  document.getElementById("hoTableBody").innerHTML = pts.map(p => `
+    <tr class="hover:bg-[var(--content)]">
+      <td class="py-2 px-3.5 whitespace-nowrap tabular text-[var(--muted-foreground)]">${esc(p[5])}</td>
+      <td class="py-2 px-3 font-medium">${esc(p[4])}</td>
+      <td class="py-2 px-3">${esc(p[3])}</td>
+      <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${sigClass(p[2])}">${esc(p[2])}</span></td>
+      <td class="py-2 px-3 text-right tabular">${fmtSigned(p[0], 1)}</td>
+      <td class="py-2 px-3 text-right tabular font-semibold">${fmtSigned(p[1], 1)}</td>
+      <td class="py-2 px-3.5 text-right tabular text-[var(--muted-foreground)]">${fmtSigned(p[1] - p[0], 1)}</td>
+    </tr>
+  `).join("");
+}
+
+function renderDrivers() {
+  const feats = DATA.model.top_features || [];
+  const maxImp = Math.max(...feats.map(f => f.importance_r2), 0.01);
+  document.getElementById("featBars").innerHTML = feats.map((f, i) => `
+    <div class="grid grid-cols-12 items-center gap-2 text-xs">
+      <div class="col-span-5 sm:col-span-4 truncate font-mono">${i+1}. ${esc(f.feature)}</div>
+      <div class="col-span-5 sm:col-span-6 h-3 rounded-full bg-[var(--content)] border border-[var(--border)] overflow-hidden">
+        <div class="h-full rounded-full" style="width:${Math.max(f.importance_r2 / maxImp * 100, 1).toFixed(1)}%; background:var(--chart-${(i % 5) + 1})"></div>
+      </div>
+      <div class="col-span-2 text-right tabular font-medium">${f.importance_r2 >= 0 ? "+" : ""}${f.importance_r2.toFixed(4)}</div>
+    </div>
+  `).join("");
+}
+
+function renderVersions() {
+  const vers = [...(DATA.versions || [])].reverse();
+  const tbody = document.getElementById("versionsBody");
+  if (!vers.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">No retrain runs logged yet.</td></tr>`; return; }
+  tbody.innerHTML = vers.map(v => `
+    <tr class="hover:bg-[var(--content)]">
+      <td class="py-2.5 px-3.5 whitespace-nowrap tabular text-[var(--muted-foreground)]">${esc(v.timestamp_ist)}</td>
+      <td class="py-2.5 px-3 tabular">${v.trained_rows}</td>
+      <td class="py-2.5 px-3 text-[var(--muted-foreground)]">${esc(v.log_mode)}</td>
+      <td class="py-2.5 px-3 text-right tabular">+${Number(v.metrics.r2).toFixed(3)}</td>
+      <td class="py-2.5 px-3 text-right tabular">+${Number(v.metrics.spearman).toFixed(3)}</td>
+      <td class="py-2.5 px-3 text-right tabular">${Number(v.metrics.lp_mape_pct).toFixed(2)}%</td>
+      <td class="py-2.5 px-3 text-right tabular">${Number(v.metrics.within_10pct_lp).toFixed(1)}%</td>
+      <td class="py-2.5 px-3.5 text-center"><span class="px-2 py-0.5 rounded-full font-semibold ${v.promoted ? "sig-apply" : "sig-avoid"}">${v.promoted ? "PROMOTED" : "KEPT"}</span></td>
+    </tr>
+  `).join("");
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-seg[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll(".tab-seg[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+document.querySelectorAll(".jump-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.jump)));
+document.querySelectorAll(".pill-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".pill-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  currentFilter = b.dataset.filter;
+  renderLive();
+  renderAllotment();
+  renderLast15();
+}));
+document.getElementById("viewTableBtn").addEventListener("click", () => {
+  currentLiveView = "table";
+  document.getElementById("viewTableBtn").classList.add("active");
+  document.getElementById("viewCardsBtn").classList.remove("active");
+  document.getElementById("liveTableWrap").classList.remove("hidden");
+  document.getElementById("liveCardsWrap").classList.add("hidden");
+});
+document.getElementById("viewCardsBtn").addEventListener("click", () => {
+  currentLiveView = "cards";
+  document.getElementById("viewCardsBtn").classList.add("active");
+  document.getElementById("viewTableBtn").classList.remove("active");
+  document.getElementById("liveTableWrap").classList.add("hidden");
+  document.getElementById("liveCardsWrap").classList.remove("hidden");
+});
+document.getElementById("sortLive").addEventListener("change", renderLive);
+document.getElementById("hoSearch").addEventListener("input", renderHoldoutTable);
+document.getElementById("histSearch").addEventListener("input", renderHistory);
+
+initHeader();
+renderLive();
+renderAllotment();
+renderLast15();
+renderHistory();
+renderBacktest();
+renderDrivers();
+renderVersions();
+</script>
+
+<button id="themeToggleBtn" type="button" aria-label="Toggle theme">☀ Light</button>
+<script>
+(function() {
+  const root = document.documentElement;
+  const btn = document.getElementById("themeToggleBtn");
+  const saved = localStorage.getItem("ipo_dash_theme");
+  const initial = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  function apply(t) {
+    root.setAttribute("data-theme", t);
+    btn.textContent = t === "light" ? "🌙 Dark" : "☀ Light";
+    localStorage.setItem("ipo_dash_theme", t);
+  }
+  apply(initial);
+  btn.addEventListener("click", () => apply(root.getAttribute("data-theme") === "light" ? "dark" : "light"));
+})();
+</script>
+</body>
+</html>
