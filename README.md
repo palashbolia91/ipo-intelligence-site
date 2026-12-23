@@ -22,7 +22,7 @@ Live dashboard forecasting Indian **Mainboard & SME IPO listing prices**, **SEBI
 | **`APPLY` precision (>0%)** | `87.4%` *(avg actual gain `+36.1%`)* |
 
 ## Update Schedule
-- **Live predictions & AI memos:** Weekdays (Mon–Fri) at **2:30 PM & 3:30 PM IST**
+- **Live predictions & AI memos:** Weekdays (Mon–Fri) at **9:00 AM, 2:30 PM, 3:30 PM, 5:00 PM & 8:00 PM IST**
 - **New listings & model check:** Weekly on **Sundays at 8:00 PM IST**
 
 ## Disclaimer
