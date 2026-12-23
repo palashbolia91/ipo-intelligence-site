@@ -1,11 +1,11 @@
-# IPO Intelligence
+# IPO Chanakya.AI
 
-Live dashboard forecasting Indian **Mainboard & SME IPO listing prices**, **SEBI category-wise allotment odds**, and **AI qualitative risk memos** — strictly **without Grey Market Premium (GMP)**.
+Strategic Indian **Mainboard & SME IPO listing-price forecasting**, **SEBI category-wise allotment odds**, and **qualitative AI risk intelligence** — strictly **without Grey Market Premium (GMP)**.
 
 **[Open Live Dashboard →](https://palashbolia91.github.io/ipo-intelligence-site/)**
 
 ## What You Get
-- **No-GMP Listing-Price Forecasts (`v4` Two-Stage Hurdle):** Combines a direction classifier (`P(Gain > 0%)`) with dedicated upside and downside ensembles, SEBI circuit clipping, a `±5%` target band, and calibrated `P(±5%)` probabilities.
+- **No-GMP Listing-Price Forecasts (Two-Stage Hurdle ML):** Combines a direction classifier (`P(Gain > 0%)`) with dedicated upside and downside ensembles, SEBI circuit clipping, a `±5%` target band, and calibrated `P(±5%)` probabilities.
 - **Qualitative AI Analyst Overlay:** Concise **Bull Case, Bear Case, Key Risk, Proceeds Quality, and Risk Flag** memos inside each IPO drawer — shown side-by-side without altering the quantitative ML price.
 - **SEBI Category-Wise Allotment Odds:** Live comparisons across Retail, sHNI, bHNI (`4.87×` Mainboard lottery rule and `min_bHNI ÷ min_sHNI` on book-built SMEs), Employee, and Shareholder quotas with min capital and expected value per lot.
 - **Out-of-Sample Reality Check:** Tracks the **last 15 listed IPOs** (`Pred ₹` vs. `Actual ₹`, exact `Pred − Actual` error bars, and rolling drift monitor) plus a full **Research & Backtest** report with model ablation comparisons.
