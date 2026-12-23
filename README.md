@@ -1,33 +1,24 @@
 # IPO Chanakya.AI
 
-Strategic Indian **Mainboard & SME IPO listing-price forecasting**, **SEBI category-wise allotment odds**, and **qualitative AI risk intelligence** — strictly **without Grey Market Premium (GMP)**.
+Indian **Mainboard & SME IPO** listing-price forecasts, SEBI allotment odds & AI risk memos — **strictly no GMP**.
 
 **[Open Live Dashboard →](https://palashbolia91.github.io/ipo-intelligence-site/)**
 
-## What You Get
-- **No-GMP Listing-Price Forecasts (Two-Stage Hurdle ML):** Combines a direction classifier (`P(Gain > 0%)`) with dedicated upside and downside ensembles, SEBI circuit clipping, a `±5%` target band, and calibrated `P(±5%)` probabilities.
-- **Qualitative AI Analyst Overlay:** Concise **Bull Case, Bear Case, Key Risk, Proceeds Quality, and Risk Flag** memos inside each IPO drawer — shown side-by-side without altering the quantitative ML price.
-- **SEBI Category-Wise Allotment Odds:** Live comparisons across Retail, sHNI, bHNI (`4.87×` Mainboard lottery rule and `min_bHNI ÷ min_sHNI` on book-built SMEs), Employee, and Shareholder quotas with min capital and expected value per lot.
-- **Out-of-Sample Reality Check:** Tracks the **last 15 listed IPOs** (`Pred ₹` vs. `Actual ₹`, exact `Pred − Actual` error bars, and rolling drift monitor) plus a full **Research & Backtest** report with model ablation comparisons.
-
-## Walk-Forward Accuracy (248 Unseen IPOs, 723 Trained, No GMP)
+## Accuracy (248 Unseen IPOs · No GMP)
 
 | Metric | Value |
 | :--- | ---: |
-| **R²** (listing gain %) | `+0.5042` |
-| **Spearman rank correlation** | `+0.7034` |
-| **Listing-price MAPE** | `10.04%` |
-| **Within ±5% / ±10% of actual ₹** | `37.9% / 64.9%` |
-| **Directional accuracy** | `76.2%` |
-| **`APPLY` precision (>0%)** | `87.4%` *(avg actual gain `+36.1%`)* |
+| **R²** | `+0.5258` |
+| **Spearman** | `+0.7021` |
+| **Median Price Error** | `6.12%` |
+| **Within ±5% / ±10%** | `43.1% / 65.3%` |
+| **Directional Accuracy** | `76.6%` |
+| **`APPLY` Precision (>0%)** | `86.7%` *(avg `+32.9%`)* |
 
-## Update Schedule
-- **Live predictions & AI memos:** Weekdays (Mon–Fri) at **9:00 AM, 2:30 PM, 3:30 PM, 5:00 PM & 8:00 PM IST**
-- **New listings & model check:** Weekly on **Sundays at 8:00 PM IST**
-
-## Disclaimer
-This project is an educational and analytical tool based solely on publicly available factual data (no GMP). It is **not** SEBI-registered financial or investment advice. Always review the RHP/DRHP and your risk tolerance before applying to any IPO.
+## Auto-Updates
+- **Mon–Fri:** 9:00 AM, 2:30 PM, 3:30 PM, 5:00 PM & 8:00 PM IST
+- **Sundays:** 8:00 PM IST (new listings & model refresh)
 
 ---
 
-**Bolia AI ventures**
+**Bolia AI ventures** · *Analytical tool · Not financial advice.*
